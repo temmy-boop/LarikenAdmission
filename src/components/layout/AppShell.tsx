@@ -1,0 +1,106 @@
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { GraduationCap, LayoutDashboard, LogOut, ShieldCheck } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/auth/context';
+import { useProfile } from '@/auth/useProfile';
+import { ADMIN_ROLES, ROLE_LABELS, STAFF_ROLES } from '@/auth/role';
+import { useSettings } from '@/hooks/usePortal';
+import { Badge, Spinner } from '@/components/ui';
+import { cn } from '@/lib/cn';
+
+const NAV_ITEMS = [
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: null },
+  { to: '/admin', label: 'Admissions', icon: ShieldCheck, roles: STAFF_ROLES },
+  { to: '/admin/audit', label: 'Audit log', icon: ShieldCheck, roles: ADMIN_ROLES },
+] as const;
+
+export function AppShell() {
+  const navigate = useNavigate();
+  const { session } = useAuth();
+  const profile = useProfile();
+  const settings = useSettings();
+  const role = profile.data?.role ?? null;
+
+  const schoolName = settings.data?.school_name ?? 'Lariken College';
+  const displayName = profile.data?.full_name || session?.user.email || 'Account';
+
+  async function signOut() {
+    await supabase.auth.signOut();
+    navigate('/login', { replace: true });
+  }
+
+  return (
+    <div className="flex min-h-screen bg-slate-50">
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
+        <div className="flex h-16 items-center gap-3 border-b border-slate-100 px-5">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-navy text-white">
+            <GraduationCap className="h-5 w-5" />
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-bold text-navy">{schoolName}</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+              Admissions
+            </p>
+          </div>
+        </div>
+
+        <nav className="flex-1 space-y-1 p-3">
+          {NAV_ITEMS.filter((item) => !item.roles || (role && item.roles.includes(role))).map(
+            (item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                className={({ isActive }) =>
+                  cn(
+                    'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                    isActive
+                      ? 'bg-navy/10 text-navy'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+                  )
+                }
+              >
+                <item.icon className="h-4 w-4" />
+                {item.label}
+              </NavLink>
+            ),
+          )}
+        </nav>
+
+        <div className="border-t border-slate-100 p-3">
+          <button
+            type="button"
+            onClick={signOut}
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"
+          >
+            <LogOut className="h-4 w-4" />
+            Sign out
+          </button>
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 sm:px-6">
+          <Link to="/dashboard" className="flex items-center gap-2 lg:hidden">
+            <GraduationCap className="h-5 w-5 text-navy" />
+            <span className="text-sm font-bold text-navy">{schoolName}</span>
+          </Link>
+
+          <div className="ml-auto flex items-center gap-3">
+            {role && <Badge tone="blue">{ROLE_LABELS[role]}</Badge>}
+            <div className="text-right">
+              <p className="max-w-[180px] truncate text-sm font-semibold text-slate-800">
+                {displayName}
+              </p>
+              <p className="max-w-[180px] truncate text-xs text-slate-400">{session?.user.email}</p>
+            </div>
+            {profile.isLoading && <Spinner className="text-slate-400" />}
+          </div>
+        </header>
+
+        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}
