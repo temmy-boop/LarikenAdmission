@@ -1,6 +1,8 @@
-import { Route, Routes } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AppShell } from '@/components/layout/AppShell';
 import { RequireAuth, RequireRole } from '@/auth/guards';
+import { useAuth } from '@/auth/context';
 import { ADMIN_ROLES, STAFF_ROLES } from '@/auth/role';
 import Landing from '@/pages/Landing';
 import Login from '@/pages/Login';
@@ -11,9 +13,31 @@ import Audit from '@/pages/Audit';
 import Forbidden from '@/pages/Forbidden';
 import NotFound from '@/pages/NotFound';
 
+/**
+ * A magic-link email can land on the site root (site_url) rather than
+ * /auth/callback. Once the SDK has consumed the token and a session exists,
+ * forward the user through the callback so the profile/role routing runs.
+ */
+function SessionRedirect() {
+  const { session, loading } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (loading || !session) return;
+    if (location.pathname === '/' || location.pathname === '/login') {
+      navigate('/auth/callback', { replace: true });
+    }
+  }, [loading, session, location.pathname, navigate]);
+
+  return null;
+}
+
 export default function App() {
   return (
-    <Routes>
+    <>
+      <SessionRedirect />
+      <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
       <Route path="/auth/callback" element={<AuthCallback />} />
@@ -46,6 +70,7 @@ export default function App() {
       </Route>
 
       <Route path="*" element={<NotFound />} />
-    </Routes>
+      </Routes>
+    </>
   );
 }
