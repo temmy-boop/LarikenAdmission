@@ -50,7 +50,6 @@ Migrations live in `supabase/migrations/` and are applied in order:
 | `…0006_storage.sql` | Private buckets and storage policies |
 
 ### Applying them
-
 The Supabase CLI needs either a database password or a personal access token:
 
 ```bash
@@ -61,6 +60,26 @@ supabase db push
 
 If you do not have those yet, open **Supabase → SQL Editor**, paste
 `supabase/combined.sql` (generated from the six migrations) and run it once.
+
+## Supabase auth configuration
+
+The app uses magic links **and** a 6-digit fallback code, so two dashboard settings matter:
+
+1. **Authentication → URL Configuration**
+   - Site URL: `http://localhost:5173` in development, the production domain in production.
+   - Additional redirect URLs: `http://localhost:5173/auth/callback` and
+     `https://<domain>/auth/callback`.
+2. **Authentication → Email Templates → Magic Link**
+   Include both the link and the token, otherwise the OTP field cannot work:
+
+   ```html
+   <h2>Sign in to Lariken Admissions</h2>
+   <p><a href="{{ .ConfirmationURL }}">Open the portal</a></p>
+   <p>Or enter this code: <strong>{{ .Token }}</strong></p>
+   ```
+
+3. **Authentication → SMTP** — the built-in sender is rate-limited to a handful of messages
+   per hour. Configure Resend/SendGrid before inviting real applicants.
 
 ### First administrator
 
