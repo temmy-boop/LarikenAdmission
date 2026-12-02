@@ -219,7 +219,7 @@ export default function Login() {
                     inputMode="numeric"
                     autoComplete="one-time-code"
                     pattern="[0-9]*"
-                    maxLength={6}
+                    maxLength={8}
                     required
                     placeholder="123456"
                     className="text-center text-lg tracking-[0.4em]"
@@ -232,7 +232,7 @@ export default function Login() {
                   type="submit"
                   className="w-full"
                   loading={busy}
-                  disabled={code.length !== 6}
+                  disabled={code.length < 6}
                 >
                   Verify and continue
                 </Button>
