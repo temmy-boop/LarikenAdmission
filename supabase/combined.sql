@@ -1,7 +1,7 @@
-﻿--- Lariken Admission Portal combined schema (generated 2026-12-02 14:11) ---
+--- Lariken Admission Portal combined schema (generated 2026-12-02 13:15) ---
 
 -- ===== 20261202000001_enums.sql =====
--- 0001 â€” enums
+-- 0001 — enums
 -- Lariken Admission Portal. Safe to re-run.
 
 do $$ begin
@@ -34,10 +34,10 @@ do $$ begin
 exception when duplicate_object then null; end $$;
 
 -- ===== 20261202000002_tables.sql =====
--- 0002 â€” tables, keys, constraints, indexes
+-- 0002 — tables, keys, constraints, indexes
 -- Single tenant. Every admission artefact is scoped to a session.
 
--- â”€â”€â”€ Settings (one row) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+-- ─── Settings (one row) ──────────────────────────────────────────────────────
 create table if not exists public.settings (
   id                      smallint primary key default 1 check (id = 1),
   school_name             text not null default 'Lariken College',
@@ -55,7 +55,7 @@ create table if not exists public.settings (
   updated_at              timestamptz not null default now()
 );
 
--- â”€â”€â”€ Profiles (1:1 with auth.users) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+-- ─── Profiles (1:1 with auth.users) ─────────────────────────────────────────
 create table if not exists public.profiles (
   id          uuid primary key references auth.users (id) on delete cascade,
   full_name   text,
@@ -66,7 +66,7 @@ create table if not exists public.profiles (
   updated_at  timestamptz not null default now()
 );
 
--- â”€â”€â”€ Sessions â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+-- ─── Sessions ───────────────────────────────────────────────────────────────
 create table if not exists public.sessions (
   id                  uuid primary key default gen_random_uuid(),
   name                text not null unique,
@@ -100,7 +100,7 @@ create table if not exists public.admission_sequences (
   primary key (session_id, kind)
 );
 
--- â”€â”€â”€ Admission PINs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+-- ─── Admission PINs ─────────────────────────────────────────────────────────
 create table if not exists public.pins (
   id          uuid primary key default gen_random_uuid(),
   session_id  uuid not null references public.sessions (id) on delete cascade,
@@ -131,7 +131,7 @@ create table if not exists public.pin_orders (
 );
 create index if not exists pin_orders_session_email_idx on public.pin_orders (session_id, lower(email));
 
--- â”€â”€â”€ Applications â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+-- ─── Applications ───────────────────────────────────────────────────────────
 create table if not exists public.applications (
   id                    uuid primary key default gen_random_uuid(),
   session_id            uuid not null references public.sessions (id),
@@ -216,7 +216,7 @@ create index if not exists applications_session_status_idx on public.application
 create index if not exists applications_profile_idx on public.applications (profile_id);
 create index if not exists applications_email_idx on public.applications (lower(email));
 
--- â”€â”€â”€ Entrance examination â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+-- ─── Entrance examination ───────────────────────────────────────────────────
 create table if not exists public.exam_subjects (
   id            uuid primary key default gen_random_uuid(),
   session_id    uuid not null references public.sessions (id) on delete cascade,
@@ -267,7 +267,7 @@ create table if not exists public.cutoffs (
   updated_at   timestamptz not null default now()
 );
 
--- â”€â”€â”€ People â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+-- ─── People ─────────────────────────────────────────────────────────────────
 create table if not exists public.parents (
   id         uuid primary key default gen_random_uuid(),
   profile_id uuid unique references public.profiles (id) on delete cascade,
@@ -293,7 +293,7 @@ create table if not exists public.parent_children (
   primary key (parent_id, student_id)
 );
 
--- â”€â”€â”€ Money â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+-- ─── Money ──────────────────────────────────────────────────────────────────
 create table if not exists public.fee_structures (
   id            uuid primary key default gen_random_uuid(),
   session_id    uuid not null references public.sessions (id) on delete cascade,
@@ -348,7 +348,7 @@ create table if not exists public.letters (
   issued_at         timestamptz not null default now()
 );
 
--- â”€â”€â”€ Communication & audit â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+-- ─── Communication & audit ──────────────────────────────────────────────────
 create table if not exists public.notifications (
   id         uuid primary key default gen_random_uuid(),
   profile_id uuid not null references public.profiles (id) on delete cascade,
@@ -388,10 +388,10 @@ create table if not exists public.audit_logs (
 create index if not exists audit_logs_entity_idx on public.audit_logs (entity, created_at desc);
 
 -- ===== 20261202000003_functions.sql =====
--- 0003 â€” helper functions, triggers, numbering
+-- 0003 — helper functions, triggers, numbering
 -- Security-definer helpers are the only way the client learns its role.
 
--- â”€â”€â”€ Role resolution â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+-- ─── Role resolution ────────────────────────────────────────────────────────
 -- Authoritative role lives in auth.users.raw_app_meta_data (service-role only).
 -- profiles.role is a mirror used for joins; it is not client-writable.
 create or replace function public.app_role()
@@ -416,7 +416,7 @@ as $$
   select public.app_role() = any (roles);
 $$;
 
--- â”€â”€â”€ Session lock â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+-- ─── Session lock ───────────────────────────────────────────────────────────
 create or replace function public.session_is_open(p_session uuid)
 returns boolean
 language sql
@@ -434,7 +434,7 @@ as $$
     );
 $$;
 
--- â”€â”€â”€ Transactional numbering (service role only) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+-- ─── Transactional numbering (service role only) ────────────────────────────
 create or replace function public.next_admission_no(p_session uuid, p_kind text)
 returns text
 language plpgsql
@@ -473,7 +473,7 @@ begin
 end;
 $$;
 
--- â”€â”€â”€ updated_at â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+-- ─── updated_at ─────────────────────────────────────────────────────────────
 create or replace function public.touch_updated_at()
 returns trigger
 language plpgsql
@@ -484,7 +484,7 @@ begin
 end;
 $$;
 
--- â”€â”€â”€ New auth user â†’ profile â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+-- ─── New auth user → profile ────────────────────────────────────────────────
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -515,7 +515,7 @@ begin
 end;
 $$;
 
--- â”€â”€â”€ Keep profiles.role in step with the trusted claim â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+-- ─── Keep profiles.role in step with the trusted claim ──────────────────────
 create or replace function public.sync_profile_role()
 returns trigger
 language plpgsql
@@ -538,7 +538,7 @@ begin
 end;
 $$;
 
--- â”€â”€â”€ Append-only audit â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+-- ─── Append-only audit ──────────────────────────────────────────────────────
 create or replace function public.audit_row()
 returns trigger
 language plpgsql
@@ -576,7 +576,7 @@ begin
 end;
 $$;
 
--- â”€â”€â”€ Attach triggers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+-- ─── Attach triggers ────────────────────────────────────────────────────────
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
@@ -615,7 +615,7 @@ begin
   end loop;
 end $$;
 
--- â”€â”€â”€ Execution privileges â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+-- ─── Execution privileges ───────────────────────────────────────────────────
 -- Helpers used inside RLS must be callable by the roles that evaluate policies.
 revoke all on function public.next_admission_no(uuid, text) from public, anon, authenticated;
 grant execute on function public.app_role() to anon, authenticated;
@@ -626,10 +626,10 @@ revoke all on function public.sync_profile_role() from public, anon, authenticat
 revoke all on function public.audit_row() from public, anon, authenticated;
 
 -- ===== 20261202000004_rls.sql =====
--- 0004 â€” row level security, grants
+-- 0004 — row level security, grants
 -- Deny by default. Staff writes go through RPC/Edge Functions, never the client.
 
--- â”€â”€â”€ Ownership helpers (security definer avoids policy recursion) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+-- ─── Ownership helpers (security definer avoids policy recursion) ────────────
 create or replace function public.owns_application(p_id uuid)
 returns boolean
 language sql
@@ -662,7 +662,7 @@ $$;
 grant execute on function public.owns_application(uuid) to authenticated;
 grant execute on function public.parent_of(uuid) to authenticated;
 
--- â”€â”€â”€ Enable RLS everywhere â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+-- ─── Enable RLS everywhere ──────────────────────────────────────────────────
 alter table public.settings           enable row level security;
 alter table public.profiles           enable row level security;
 alter table public.sessions           enable row level security;
@@ -687,7 +687,7 @@ alter table public.notifications      enable row level security;
 alter table public.message_log        enable row level security;
 alter table public.audit_logs         enable row level security;
 
--- â”€â”€â”€ Public / shared reads â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+-- ─── Public / shared reads ─────────────────────────────────────────────────
 drop policy if exists settings_public_read on public.settings;
 create policy settings_public_read on public.settings
   for select to anon, authenticated using (true);
@@ -712,7 +712,7 @@ drop policy if exists fee_structures_read on public.fee_structures;
 create policy fee_structures_read on public.fee_structures
   for select to authenticated using (true);
 
--- â”€â”€â”€ Profiles â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+-- ─── Profiles ──────────────────────────────────────────────────────────────
 drop policy if exists profiles_read on public.profiles;
 create policy profiles_read on public.profiles
   for select to authenticated
@@ -727,7 +727,7 @@ create policy profiles_update_self on public.profiles
   using (id = auth.uid())
   with check (id = auth.uid());
 
--- â”€â”€â”€ Applications â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+-- ─── Applications ──────────────────────────────────────────────────────────
 drop policy if exists applications_read on public.applications;
 create policy applications_read on public.applications
   for select to authenticated
@@ -736,7 +736,7 @@ create policy applications_read on public.applications
     or public.has_role('ADMIN', 'SUPER_ADMIN', 'REGISTRAR', 'EXAM_OFFICER', 'FINANCE')
   );
 
--- â”€â”€â”€ Students and parents â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+-- ─── Students and parents ──────────────────────────────────────────────────
 drop policy if exists students_read on public.students;
 create policy students_read on public.students
   for select to authenticated
@@ -762,7 +762,7 @@ create policy parent_children_read on public.parent_children
     or public.has_role('ADMIN', 'SUPER_ADMIN', 'REGISTRAR')
   );
 
--- â”€â”€â”€ Money â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+-- ─── Money ─────────────────────────────────────────────────────────────────
 drop policy if exists payments_read on public.payments;
 create policy payments_read on public.payments
   for select to authenticated
@@ -787,7 +787,7 @@ create policy letters_read on public.letters
     or public.has_role('ADMIN', 'SUPER_ADMIN', 'REGISTRAR')
   );
 
--- â”€â”€â”€ Exam â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+-- ─── Exam ──────────────────────────────────────────────────────────────────
 drop policy if exists exam_scores_read on public.exam_scores;
 create policy exam_scores_read on public.exam_scores
   for select to authenticated
@@ -806,7 +806,7 @@ create policy exam_attendance_read on public.exam_attendance
   for select to authenticated
   using (public.has_role('EXAM_OFFICER', 'REGISTRAR', 'ADMIN', 'SUPER_ADMIN'));
 
--- â”€â”€â”€ Notifications â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+-- ─── Notifications ─────────────────────────────────────────────────────────
 drop policy if exists notifications_read_own on public.notifications;
 create policy notifications_read_own on public.notifications
   for select to authenticated
@@ -818,7 +818,7 @@ create policy notifications_mark_read on public.notifications
   using (profile_id = auth.uid())
   with check (profile_id = auth.uid());
 
--- â”€â”€â”€ Sensitive operational tables (staff read only) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+-- ─── Sensitive operational tables (staff read only) ────────────────────────
 drop policy if exists pins_staff_read on public.pins;
 create policy pins_staff_read on public.pins
   for select to authenticated
@@ -839,7 +839,7 @@ create policy audit_logs_super_read on public.audit_logs
   for select to authenticated
   using (public.has_role('SUPER_ADMIN'));
 
--- â”€â”€â”€ Privileges: nothing is writable from the client â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+-- ─── Privileges: nothing is writable from the client ───────────────────────
 revoke all on all tables in schema public from anon, authenticated;
 
 grant select on public.settings       to anon, authenticated;
@@ -875,7 +875,7 @@ grant update (read_at) on public.notifications to authenticated;
 revoke insert, update, delete on public.audit_logs from anon, authenticated;
 
 -- ===== 20261202000005_seed.sql =====
--- 0005 â€” seed: institution profile, current session, examination subjects
+-- 0005 — seed: institution profile, current session, examination subjects
 -- Idempotent. Figures come from decision D12 and are editable in the admin UI.
 
 insert into public.settings (id, school_name, short_name, address, phone, email, website, primary_color, accent_color, registrar_title)
@@ -921,7 +921,7 @@ select s.id, v.name, v.code, 100, v.compulsory, v.sort_order
 on conflict (session_id, name) do nothing;
 
 -- ===== 20261202000006_storage.sql =====
--- 0006 â€” storage buckets and policies
+-- 0006 — storage buckets and policies
 -- Applicant documents are private. No makePublic equivalent exists here.
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -974,7 +974,7 @@ create policy applicant_docs_read_own on storage.objects
 -- No client update/delete: documents are immutable once uploaded.
 
 -- ===== 20261202000007_service_role_grants.sql =====
--- 0007 â€” restore service_role privileges
+-- 0007 — restore service_role privileges
 --
 -- 0004 revokes all table privileges from anon and authenticated so the client has
 -- no write path. Supabase's service_role carries BYPASSRLS but still needs table
@@ -992,7 +992,7 @@ alter default privileges in schema public grant all on sequences to service_role
 alter default privileges in schema public grant execute on functions to service_role;
 
 -- ===== 20261202000008_staff_usernames.sql =====
--- 0008 â€” staff usernames
+-- 0008 — staff usernames
 --
 -- Applicants sign in with a magic link / OTP. Staff may additionally use a
 -- username + password (e.g. "lariken"). Supabase Auth signs in by email, so the
