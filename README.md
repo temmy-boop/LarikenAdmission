@@ -88,6 +88,21 @@ The app uses magic links **and** a 6-digit fallback code, so two dashboard setti
 
 Until a role is set, every account is `APPLICANT`.
 
+## Sign-in
+
+| Audience | Method |
+|---|---|
+| Applicants, parents, students | Email magic link, or the 6-digit code from the same email |
+| Staff (admin, registrar, exam officer, finance) | Password, using **email or username** |
+
+Staff usernames are stored on `profiles.username` and resolved by the
+`resolve_login_email()` RPC, which only accepts active staff roles. The seeded
+super administrator is username `lariken`; its password is held outside this repo.
+
+> Note: the RPC returns the account email for a known staff username. Rate limiting
+> should be added at the edge before launch; a future iteration can move the whole
+> check into an Edge Function so the email is never returned to the browser.
+
 ## Security model
 
 - Roles are stored in `auth.users.raw_app_meta_data.role` (service-role only) and mirrored
