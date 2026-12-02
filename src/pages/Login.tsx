@@ -1,19 +1,35 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, GraduationCap, Mail } from 'lucide-react';
+import { ArrowLeft, GraduationCap, Lock, Mail, User } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { env } from '@/lib/env';
 import { Alert, Button, Field, Input } from '@/components/ui';
+import { cn } from '@/lib/cn';
 
+type Mode = 'code' | 'password';
 type Step = 'email' | 'code';
 
 export default function Login() {
+  const [mode, setMode] = useState<Mode>('code');
+
+  // magic link / OTP
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
+
+  // staff password
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
+
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  function switchMode(next: Mode) {
+    setMode(next);
+    setError(null);
+    setNotice(null);
+  }
 
   async function sendLink(event: FormEvent) {
     event.preventDefault();
@@ -56,7 +72,47 @@ export default function Login() {
       return;
     }
 
-    // Full page load so the session is picked up by the auth listener.
+    window.location.assign('/auth/callback');
+  }
+
+  async function signInWithPassword(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+
+    let resolvedEmail = identifier.trim();
+
+    if (!resolvedEmail.includes('@')) {
+      const { data, error: lookupError } = await supabase.rpc('resolve_login_email', {
+        p_identifier: resolvedEmail,
+      });
+
+      if (lookupError) {
+        setBusy(false);
+        setError('Could not check that username. Please try again.');
+        return;
+      }
+
+      if (!data) {
+        setBusy(false);
+        setError('Incorrect username or password.');
+        return;
+      }
+
+      resolvedEmail = String(data);
+    }
+
+    const { error: authError } = await supabase.auth.signInWithPassword({
+      email: resolvedEmail,
+      password,
+    });
+
+    if (authError) {
+      setBusy(false);
+      setError('Incorrect username or password.');
+      return;
+    }
+
     window.location.assign('/auth/callback');
   }
 
@@ -64,7 +120,10 @@ export default function Login() {
     <div className="flex min-h-screen flex-col bg-slate-50">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex h-16 max-w-5xl items-center px-4 sm:px-6">
-          <Link to="/" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-plum">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-plum"
+          >
             <ArrowLeft className="h-4 w-4" />
             Back to portal
           </Link>
@@ -79,8 +138,31 @@ export default function Login() {
             </span>
             <h1 className="mt-4 text-2xl font-black tracking-tight text-plum">Sign in</h1>
             <p className="mt-1 text-sm text-slate-500">
-              Use the email address on your application. No password needed.
+              Applicants use an email code. Staff may use a password.
             </p>
+          </div>
+
+          <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+            <button
+              type="button"
+              onClick={() => switchMode('code')}
+              className={cn(
+                'rounded-lg px-3 py-2 text-sm font-bold transition-colors',
+                mode === 'code' ? 'bg-white text-plum shadow-sm' : 'text-slate-500',
+              )}
+            >
+              Email code
+            </button>
+            <button
+              type="button"
+              onClick={() => switchMode('password')}
+              className={cn(
+                'rounded-lg px-3 py-2 text-sm font-bold transition-colors',
+                mode === 'password' ? 'bg-white text-plum shadow-sm' : 'text-slate-500',
+              )}
+            >
+              Staff password
+            </button>
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -96,7 +178,7 @@ export default function Login() {
               </div>
             )}
 
-            {step === 'email' ? (
+            {mode === 'code' && step === 'email' && (
               <form onSubmit={sendLink} className="space-y-4">
                 <Field label="Email address" htmlFor="email">
                   <div className="relative">
@@ -123,7 +205,9 @@ export default function Login() {
                   when you start an application.
                 </p>
               </form>
-            ) : (
+            )}
+
+            {mode === 'code' && step === 'code' && (
               <form onSubmit={verifyCode} className="space-y-4">
                 <Field
                   label="6-digit code"
@@ -144,7 +228,12 @@ export default function Login() {
                   />
                 </Field>
 
-                <Button type="submit" className="w-full" loading={busy} disabled={code.length !== 6}>
+                <Button
+                  type="submit"
+                  className="w-full"
+                  loading={busy}
+                  disabled={code.length !== 6}
+                >
                   Verify and continue
                 </Button>
 
@@ -162,11 +251,53 @@ export default function Login() {
                 </button>
               </form>
             )}
+
+            {mode === 'password' && (
+              <form onSubmit={signInWithPassword} className="space-y-4">
+                <Field label="Username or email" htmlFor="identifier">
+                  <div className="relative">
+                    <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <Input
+                      id="identifier"
+                      required
+                      autoComplete="username"
+                      placeholder="lariken"
+                      className="pl-9"
+                      value={identifier}
+                      onChange={(event) => setIdentifier(event.target.value)}
+                    />
+                  </div>
+                </Field>
+
+                <Field label="Password" htmlFor="password">
+                  <div className="relative">
+                    <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <Input
+                      id="password"
+                      type="password"
+                      required
+                      autoComplete="current-password"
+                      placeholder="••••••••"
+                      className="pl-9"
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                    />
+                  </div>
+                </Field>
+
+                <Button type="submit" className="w-full" loading={busy}>
+                  Sign in
+                </Button>
+
+                <p className="text-center text-xs leading-relaxed text-slate-400">
+                  Staff accounts are created by the school administrator.
+                </p>
+              </form>
+            )}
           </div>
 
           <p className="mt-6 text-center text-[11px] leading-relaxed text-slate-400">
-            Staff accounts are created by the school administrator. If you cannot sign in,
-            contact the admissions office.
+            By signing in you agree to the school&apos;s admission terms and data policy.
           </p>
         </div>
       </main>
