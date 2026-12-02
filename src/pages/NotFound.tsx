@@ -8,7 +8,7 @@ export default function NotFound() {
       <p className="mt-2 max-w-sm text-sm text-slate-500">
         The page you are looking for does not exist or has moved.
       </p>
-      <Link to="/" className="mt-6 rounded-lg bg-navy px-5 py-2.5 text-sm font-bold text-white">
+      <Link to="/" className="mt-6 rounded-lg bg-plum px-5 py-2.5 text-sm font-bold text-white">
         Go home
       </Link>
     </div>

@@ -5,15 +5,19 @@ export default {
   theme: {
     extend: {
       colors: {
-        navy: {
-          DEFAULT: '#16376D',
-          dark: '#152F61',
-          light: '#274D8C',
+        // Sampled from the official Lariken admission form.
+        plum: {
+          DEFAULT: '#3C0830',
+          light: '#5A1446',
+          dark: '#2A0622',
         },
         gold: {
-          DEFAULT: '#D5A928',
-          light: '#E7C562',
+          DEFAULT: '#FCC410',
+          light: '#FFE066',
+          dark: '#D9A400',
         },
+        maroon: '#8B1A2B',
+        lilac: '#F4EDF3',
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'Segoe UI', 'sans-serif'],

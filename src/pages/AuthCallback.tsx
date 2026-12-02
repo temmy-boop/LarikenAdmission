@@ -62,7 +62,7 @@ export default function AuthCallback() {
           </Alert>
           <Link
             to="/login"
-            className="block w-full rounded-lg bg-navy px-4 py-3 text-center text-sm font-bold text-white"
+            className="block w-full rounded-lg bg-plum px-4 py-3 text-center text-sm font-bold text-white"
           >
             Back to sign in
           </Link>

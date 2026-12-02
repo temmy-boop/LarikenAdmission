@@ -1,14 +1,17 @@
 -- 0005 — seed: institution profile, current session, examination subjects
 -- Idempotent. Figures come from decision D12 and are editable in the admin UI.
 
-insert into public.settings (id, school_name, short_name, address, phone, email, registrar_title)
+insert into public.settings (id, school_name, short_name, address, phone, email, website, primary_color, accent_color, registrar_title)
 values (
   1,
-  'Lariken College',
+  'Lariken International College',
   'Lariken',
-  'Ibadan, Oyo State, Nigeria',
-  null,
-  null,
+  'Harmony Gold Estate, Opp. Olonde Estate, Ologuneru, Ibadan, Oyo State.',
+  '08034015600, 07066063262, 09060003940',
+  'internationalexams@larikencollege.com',
+  'www.larikencollege.com',
+  '#3C0830',
+  '#FCC410',
   'Registrar'
 )
 on conflict (id) do nothing;

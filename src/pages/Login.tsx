@@ -64,7 +64,7 @@ export default function Login() {
     <div className="flex min-h-screen flex-col bg-slate-50">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex h-16 max-w-5xl items-center px-4 sm:px-6">
-          <Link to="/" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-navy">
+          <Link to="/" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-plum">
             <ArrowLeft className="h-4 w-4" />
             Back to portal
           </Link>
@@ -74,10 +74,10 @@ export default function Login() {
       <main className="flex flex-1 items-center justify-center px-4 py-12">
         <div className="w-full max-w-md">
           <div className="mb-6 flex flex-col items-center text-center">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-navy text-white">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-plum text-white">
               <GraduationCap className="h-6 w-6" />
             </span>
-            <h1 className="mt-4 text-2xl font-black tracking-tight text-navy">Sign in</h1>
+            <h1 className="mt-4 text-2xl font-black tracking-tight text-plum">Sign in</h1>
             <p className="mt-1 text-sm text-slate-500">
               Use the email address on your application. No password needed.
             </p>
@@ -150,7 +150,7 @@ export default function Login() {
 
                 <button
                   type="button"
-                  className="w-full text-center text-xs font-semibold text-slate-500 hover:text-navy"
+                  className="w-full text-center text-xs font-semibold text-slate-500 hover:text-plum"
                   onClick={() => {
                     setStep('email');
                     setCode('');

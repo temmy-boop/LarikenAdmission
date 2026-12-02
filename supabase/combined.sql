@@ -1,4 +1,4 @@
-﻿--- Lariken Admission Portal combined schema (generated 2026-12-02 13:15) ---
+﻿--- Lariken Admission Portal combined schema (generated 2026-12-02 13:50) ---
 
 -- ===== 20261202000001_enums.sql =====
 -- 0001 â€” enums
@@ -45,6 +45,7 @@ create table if not exists public.settings (
   address                 text,
   phone                   text,
   email                   text,
+  website                 text,
   logo_url                text,
   primary_color           text not null default '#16376D',
   accent_color            text not null default '#D5A928',
@@ -142,18 +143,46 @@ create table if not exists public.applications (
 
   surname               text not null,
   first_name            text not null,
-  middle_name           text,
+  middle_name           text,               -- "Other Name" on the form
   gender                text check (gender in ('Male', 'Female')),
   phone                 text not null,
   email                 text not null,
   date_of_birth         date,
   place_of_birth        text,
   nationality           text default 'Nigerian',
+  religion              text,
   state_of_origin       text,
   lga                   text,
   address               text,
-  class_applied         text not null default 'JSS 1',
-  previous_school       text,
+  sibling_in_college    text,               -- brother/sister presently in the college
+  languages             jsonb not null default '[]'::jsonb,   -- [{language, fluent}]
+  previous_schools      jsonb not null default '[]'::jsonb,   -- [{school, start, end}]
+  principal_contact     text,               -- email/phone of last head teacher
+  proposed_class        text not null default 'JSS 1',
+
+  mother_title          text,
+  mother_name           text,
+  mother_phone          text,
+  mother_email          text,
+  mother_occupation     text,
+  mother_employer       text,
+  father_title          text,
+  father_name           text,
+  father_phone          text,
+  father_email          text,
+  father_occupation     text,
+  father_employer       text,
+  sponsor               text check (sponsor in ('Father', 'Mother', 'Both', 'Other')),
+  sponsor_other         text,
+
+  awards                text,
+  favourite_subject     text,
+  academic_rating       text check (academic_rating in ('Very Good', 'Good', 'Average', 'Barely Average')),
+  suspension_details    text,
+
+  declaration_name      text,
+  declaration_signed_at timestamptz,
+  signature_path        text,
 
   guardian_name         text,
   guardian_phone        text,
@@ -168,6 +197,13 @@ create table if not exists public.applications (
   outcome               public.outcome not null default 'PENDING',
   acceptance_paid       boolean not null default false,
   admitted_at           timestamptz,
+
+  -- "FOR OFFICIAL USE ONLY" panel on the paper form
+  date_received         date,
+  fees_paid             numeric(12, 2),
+  class_admitted        text,
+  resumption_date       date,
+  age_at_september      integer,
 
   submitted_at          timestamptz not null default now(),
   created_at            timestamptz not null default now(),
@@ -842,14 +878,17 @@ revoke insert, update, delete on public.audit_logs from anon, authenticated;
 -- 0005 â€” seed: institution profile, current session, examination subjects
 -- Idempotent. Figures come from decision D12 and are editable in the admin UI.
 
-insert into public.settings (id, school_name, short_name, address, phone, email, registrar_title)
+insert into public.settings (id, school_name, short_name, address, phone, email, website, primary_color, accent_color, registrar_title)
 values (
   1,
-  'Lariken College',
+  'Lariken International College',
   'Lariken',
-  'Ibadan, Oyo State, Nigeria',
-  null,
-  null,
+  'Harmony Gold Estate, Opp. Olonde Estate, Ologuneru, Ibadan, Oyo State.',
+  '08034015600, 07066063262, 09060003940',
+  'internationalexams@larikencollege.com',
+  'www.larikencollege.com',
+  '#3C0830',
+  '#FCC410',
   'Registrar'
 )
 on conflict (id) do nothing;
@@ -933,3 +972,21 @@ create policy applicant_docs_read_own on storage.objects
   );
 
 -- No client update/delete: documents are immutable once uploaded.
+
+-- ===== 20261202000007_service_role_grants.sql =====
+-- 0007 â€” restore service_role privileges
+--
+-- 0004 revokes all table privileges from anon and authenticated so the client has
+-- no write path. Supabase's service_role carries BYPASSRLS but still needs table
+-- privileges for PostgREST/Edge Functions, and the blanket revoke can leave it
+-- with only TRIGGER/TRUNCATE/REFERENCES. Grant it full server-side access back.
+--
+-- Nothing here weakens client security: service_role keys never leave the server.
+
+grant all privileges on all tables in schema public to service_role;
+grant all privileges on all sequences in schema public to service_role;
+grant execute on all functions in schema public to service_role;
+
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant all on sequences to service_role;
+alter default privileges in schema public grant execute on functions to service_role;

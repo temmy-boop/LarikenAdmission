@@ -1,7 +1,8 @@
-# Lariken College — Admission Portal
+# Lariken International College — Admission Portal
 
-Admission management system for Lariken College, Ibadan. Built on **React + Vite +
-TypeScript + Tailwind** with **Supabase** (Postgres, Auth, Storage, Edge Functions).
+Admission management system for Lariken International College, Ibadan (Cambridge
+International School). Built on **React + Vite + TypeScript + Tailwind** with **Supabase**
+(Postgres, Auth, Storage, Edge Functions).
 
 > This is a new, independent project. It does **not** share code, configuration or
 > credentials with the BROCHEST/EduMachine application.

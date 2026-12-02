@@ -9,6 +9,7 @@ create table if not exists public.settings (
   address                 text,
   phone                   text,
   email                   text,
+  website                 text,
   logo_url                text,
   primary_color           text not null default '#16376D',
   accent_color            text not null default '#D5A928',
@@ -106,18 +107,46 @@ create table if not exists public.applications (
 
   surname               text not null,
   first_name            text not null,
-  middle_name           text,
+  middle_name           text,               -- "Other Name" on the form
   gender                text check (gender in ('Male', 'Female')),
   phone                 text not null,
   email                 text not null,
   date_of_birth         date,
   place_of_birth        text,
   nationality           text default 'Nigerian',
+  religion              text,
   state_of_origin       text,
   lga                   text,
   address               text,
-  class_applied         text not null default 'JSS 1',
-  previous_school       text,
+  sibling_in_college    text,               -- brother/sister presently in the college
+  languages             jsonb not null default '[]'::jsonb,   -- [{language, fluent}]
+  previous_schools      jsonb not null default '[]'::jsonb,   -- [{school, start, end}]
+  principal_contact     text,               -- email/phone of last head teacher
+  proposed_class        text not null default 'JSS 1',
+
+  mother_title          text,
+  mother_name           text,
+  mother_phone          text,
+  mother_email          text,
+  mother_occupation     text,
+  mother_employer       text,
+  father_title          text,
+  father_name           text,
+  father_phone          text,
+  father_email          text,
+  father_occupation     text,
+  father_employer       text,
+  sponsor               text check (sponsor in ('Father', 'Mother', 'Both', 'Other')),
+  sponsor_other         text,
+
+  awards                text,
+  favourite_subject     text,
+  academic_rating       text check (academic_rating in ('Very Good', 'Good', 'Average', 'Barely Average')),
+  suspension_details    text,
+
+  declaration_name      text,
+  declaration_signed_at timestamptz,
+  signature_path        text,
 
   guardian_name         text,
   guardian_phone        text,
@@ -132,6 +161,13 @@ create table if not exists public.applications (
   outcome               public.outcome not null default 'PENDING',
   acceptance_paid       boolean not null default false,
   admitted_at           timestamptz,
+
+  -- "FOR OFFICIAL USE ONLY" panel on the paper form
+  date_received         date,
+  fees_paid             numeric(12, 2),
+  class_admitted        text,
+  resumption_date       date,
+  age_at_september      integer,
 
   submitted_at          timestamptz not null default now(),
   created_at            timestamptz not null default now(),

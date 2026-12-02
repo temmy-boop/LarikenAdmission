@@ -6,7 +6,7 @@ import type {
 } from 'react';
 import { cn } from '@/lib/cn';
 
-/* ── Spinner ───────────────────────────────────────────────────────────── */
+/* ── Spinner ───────────────────────────────────────────────────── */
 
 export function Spinner({ className }: { className?: string }) {
   return (
@@ -24,20 +24,20 @@ export function Spinner({ className }: { className?: string }) {
 export function FullPageLoader({ label = 'Loading…' }: { label?: string }) {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-50">
-      <div className="h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-navy" />
+      <div className="h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-plum" />
       <p className="text-sm font-medium text-slate-500">{label}</p>
     </div>
   );
 }
 
-/* ── Button ────────────────────────────────────────────────────────────── */
+/* ── Button ────────────────────────────────────────────────────── */
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type ButtonSize = 'sm' | 'md' | 'lg';
 
 const buttonVariants: Record<ButtonVariant, string> = {
-  primary: 'bg-navy text-white hover:bg-navy-light shadow-sm',
-  secondary: 'bg-white text-navy border border-slate-200 hover:bg-slate-50 shadow-sm',
+  primary: 'bg-plum text-white hover:bg-plum-light shadow-sm',
+  secondary: 'bg-white text-plum border border-slate-200 hover:bg-slate-50 shadow-sm',
   ghost: 'text-slate-600 hover:bg-slate-100',
   danger: 'bg-rose-600 text-white hover:bg-rose-700 shadow-sm',
 };
@@ -81,7 +81,7 @@ export function Button({
   );
 }
 
-/* ── Input / Field ─────────────────────────────────────────────────────── */
+/* ── Input / Field ─────────────────────────────────────────────── */
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   invalid?: boolean;
@@ -92,7 +92,7 @@ export function Input({ className, invalid, ...rest }: InputProps) {
     <input
       className={cn(
         'h-11 w-full rounded-lg border bg-white px-3 text-sm text-slate-900',
-        'placeholder:text-slate-400 focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/20',
+        'placeholder:text-slate-400 focus:border-plum focus:outline-none focus:ring-2 focus:ring-plum/20',
         invalid ? 'border-rose-400' : 'border-slate-200',
         className,
       )}
@@ -130,7 +130,7 @@ export function Field({
   );
 }
 
-/* ── Card / Alert / Badge ──────────────────────────────────────────────── */
+/* ── Card / Alert / Badge ──────────────────────────────────────── */
 
 export function Card({ className, children, ...rest }: HTMLAttributes<HTMLDivElement>) {
   return (

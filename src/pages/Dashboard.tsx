@@ -44,7 +44,7 @@ export default function Dashboard() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
-        <h1 className="text-2xl font-black tracking-tight text-navy">
+        <h1 className="text-2xl font-black tracking-tight text-plum">
           Welcome{profile.data?.full_name ? `, ${profile.data.full_name}` : ''}
         </h1>
         <p className="mt-1 flex items-center gap-2 text-sm text-slate-500">
@@ -70,7 +70,7 @@ export default function Dashboard() {
       <div className="grid gap-4 sm:grid-cols-2">
         {STEPS.map((step) => (
           <Card key={step.title} className="p-5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-navy/10 text-navy">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-plum/10 text-plum">
               <step.icon className="h-5 w-5" />
             </span>
             <h2 className="mt-3 text-sm font-bold text-slate-900">{step.title}</h2>

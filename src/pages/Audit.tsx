@@ -28,7 +28,7 @@ export default function Audit() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div>
-        <h1 className="text-2xl font-black tracking-tight text-navy">Audit log</h1>
+        <h1 className="text-2xl font-black tracking-tight text-plum">Audit log</h1>
         <p className="mt-1 text-sm text-slate-500">
           Append-only. Written by database triggers; no client can insert, edit or delete a row.
         </p>

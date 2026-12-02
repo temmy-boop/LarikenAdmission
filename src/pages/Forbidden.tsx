@@ -14,7 +14,7 @@ export default function Forbidden() {
       </p>
       <Link
         to="/dashboard"
-        className="mt-6 rounded-lg bg-navy px-5 py-2.5 text-sm font-bold text-white"
+        className="mt-6 rounded-lg bg-plum px-5 py-2.5 text-sm font-bold text-white"
       >
         Back to my dashboard
       </Link>

@@ -23,19 +23,19 @@ export default function Landing() {
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-navy text-white">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-plum text-white">
               <GraduationCap className="h-5 w-5" />
             </span>
             <div>
-              <p className="text-sm font-bold text-navy">{school?.school_name ?? 'Lariken College'}</p>
+              <p className="text-sm font-bold text-plum">{school?.school_name ?? 'Lariken International College'}</p>
               <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                Admission Portal
+                Cambridge International School
               </p>
             </div>
           </div>
           <Link
             to="/login"
-            className="text-sm font-semibold text-navy hover:underline"
+            className="text-sm font-semibold text-plum hover:underline"
           >
             Staff sign in
           </Link>
@@ -49,7 +49,7 @@ export default function Landing() {
               {admissionsOpen ? 'Admissions open' : 'Admissions closed'}
             </Badge>
 
-            <h1 className="mt-5 text-4xl font-black leading-tight tracking-tight text-navy sm:text-5xl">
+            <h1 className="mt-5 text-4xl font-black leading-tight tracking-tight text-plum sm:text-5xl">
               Apply to {school?.short_name ?? 'Lariken College'}
             </h1>
 
@@ -61,7 +61,7 @@ export default function Landing() {
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link
                 to="/login"
-                className="inline-flex h-12 items-center gap-2 rounded-lg bg-navy px-6 text-sm font-bold text-white shadow-sm transition-colors hover:bg-navy-light"
+                className="inline-flex h-12 items-center gap-2 rounded-lg bg-plum px-6 text-sm font-bold text-white shadow-sm transition-colors hover:bg-plum-light"
               >
                 Start an application
                 <ArrowRight className="h-4 w-4" />
@@ -88,7 +88,7 @@ export default function Landing() {
             <dl className="mt-4 space-y-4">
               <div className="flex items-baseline justify-between gap-4 border-b border-slate-100 pb-3">
                 <dt className="text-sm text-slate-500">Registration PIN</dt>
-                <dd className="text-lg font-black text-navy">
+                <dd className="text-lg font-black text-plum">
                   {session.data ? formatNaira(session.data.pin_price) : '—'}
                 </dd>
               </div>
@@ -120,8 +120,14 @@ export default function Landing() {
 
       <footer className="border-t border-slate-200 bg-white py-6">
         <div className="mx-auto flex max-w-5xl flex-col gap-1 px-4 text-xs text-slate-400 sm:px-6">
-          <span>{school?.address ?? 'Ibadan, Oyo State, Nigeria'}</span>
-          <span>© {new Date().getFullYear()} {school?.school_name ?? 'Lariken College'}. All rights reserved.</span>
+          <span>{school?.address ?? 'Harmony Gold Estate, Opp. Olonde Estate, Ologuneru, Ibadan, Oyo State.'}</span>
+          <span>
+            {school?.phone ?? '08034015600, 07066063262, 09060003940'}
+            {school?.email ? ` · ${school.email}` : ' · internationalexams@larikencollege.com'}
+          </span>
+          <span>
+            © {new Date().getFullYear()} {school?.school_name ?? 'Lariken International College'}. All rights reserved.
+          </span>
         </div>
       </footer>
     </div>
