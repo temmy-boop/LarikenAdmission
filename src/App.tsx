@@ -17,8 +17,10 @@ import ExamCentres from '@/pages/admin/ExamCentres';
 import ApplicationDetail from '@/pages/admin/ApplicationDetail';
 import Exams from '@/pages/admin/Exams';
 import Sittings from '@/pages/admin/Sittings';
+import Reports from '@/pages/admin/Reports';
 import Apply from '@/pages/apply/Apply';
 import Slip from '@/pages/apply/Slip';
+import AdmissionLetter from '@/pages/AdmissionLetter';
 import Progress from '@/pages/Progress';
 import Results from '@/pages/Results';
 import ResetPassword from '@/pages/ResetPassword';
@@ -62,6 +64,14 @@ export default function App() {
         element={
           <RequireAuth>
             <Slip />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/letter/:applicationNo"
+        element={
+          <RequireAuth>
+            <AdmissionLetter />
           </RequireAuth>
         }
       />
@@ -136,6 +146,14 @@ export default function App() {
           element={
             <RequireRole roles={STAFF_ROLES}>
               <Sittings />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/admin/reports"
+          element={
+            <RequireRole roles={STAFF_ROLES}>
+              <Reports />
             </RequireRole>
           }
         />

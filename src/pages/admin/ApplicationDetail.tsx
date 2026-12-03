@@ -210,6 +210,14 @@ export default function ApplicationDetail() {
           Admitting creates the student record, assigns an admission number and upgrades the
           applicant&apos;s account. It cannot be undone from here.
         </p>
+        {data.status === 'ADMITTED' && (
+          <Link
+            to={`/letter/${encodeURIComponent(data.application_no)}`}
+            className="inline-flex h-10 items-center rounded-lg border border-plum px-4 text-sm font-bold text-plum"
+          >
+            Open admission letter
+          </Link>
+        )}
       </Card>
 
       {SECTIONS.map((section) => (

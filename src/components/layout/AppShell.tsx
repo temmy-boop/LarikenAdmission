@@ -11,6 +11,7 @@ import {
   CalendarDays,
   History,
   MapPin,
+  BarChart3,
   type LucideIcon,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
@@ -36,6 +37,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/admin/applications', label: 'Applications', icon: ClipboardList, roles: STAFF_ROLES },
   { to: '/admin/exams', label: 'Examinations', icon: ClipboardCheck, roles: STAFF_ROLES },
   { to: '/admin/sittings', label: 'Sittings', icon: CalendarDays, roles: STAFF_ROLES },
+  { to: '/admin/reports', label: 'Reports', icon: BarChart3, roles: STAFF_ROLES },
   { to: '/admin/pins', label: 'PINs', icon: KeyRound, roles: ADMIN_ROLES },
   { to: '/admin/centres', label: 'Exam centres', icon: MapPin, roles: STAFF_ROLES },
   { to: '/admin/sessions', label: 'Sessions', icon: CalendarDays, roles: ADMIN_ROLES },

@@ -140,6 +140,14 @@ export default function Progress() {
               >
                 View examination slip
               </Link>
+              {app.status === 'ADMITTED' && (
+                <Link
+                  to={`/letter/${encodeURIComponent(app.application_no)}`}
+                  className="inline-flex h-10 items-center rounded-lg border border-plum px-4 text-sm font-bold text-plum"
+                >
+                  Admission letter
+                </Link>
+              )}
             </div>
           </Card>
         );
