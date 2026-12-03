@@ -1,0 +1,184 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Search } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import { Alert, Badge, Card, Input, Spinner } from '@/components/ui';
+
+interface Row {
+  id: string;
+  application_no: string;
+  exam_no: string | null;
+  surname: string;
+  first_name: string;
+  email: string;
+  proposed_class: string;
+  status: string;
+  outcome: string;
+  submitted_at: string;
+}
+
+const STATUSES = ['SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'REJECTED', 'ADMITTED', 'NOT_ADMITTED'];
+
+const tone: Record<string, 'slate' | 'green' | 'amber' | 'blue'> = {
+  SUBMITTED: 'blue',
+  UNDER_REVIEW: 'amber',
+  APPROVED: 'green',
+  ADMITTED: 'green',
+  REJECTED: 'amber',
+  NOT_ADMITTED: 'amber',
+};
+
+export default function Applications() {
+  const queryClient = useQueryClient();
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('all');
+  const [error, setError] = useState<string | null>(null);
+
+  const apps = useQuery({
+    queryKey: ['admin', 'applications'],
+    queryFn: async (): Promise<Row[]> => {
+      const { data, error: queryError } = await supabase
+        .from('applications')
+        .select(
+          'id, application_no, exam_no, surname, first_name, email, proposed_class, status, outcome, submitted_at',
+        )
+        .order('submitted_at', { ascending: false })
+        .limit(500);
+      if (queryError) throw queryError;
+      return (data ?? []) as Row[];
+    },
+  });
+
+  const setApplicationStatus = useMutation({
+    mutationFn: async ({ id, next }: { id: string; next: string }) => {
+      const { error: rpcError } = await supabase.rpc('admin_set_application_status', {
+        p_id: id,
+        p_status: next,
+      });
+      if (rpcError) throw rpcError;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'applications'] }),
+    onError: (err: Error) => setError(err.message),
+  });
+
+  useEffect(() => {
+    if (apps.isError) setError((apps.error as Error).message);
+  }, [apps.isError, apps.error]);
+
+  const filtered = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return (apps.data ?? []).filter((row) => {
+      const matchesStatus = status === 'all' || row.status === status;
+      const matchesTerm =
+        !term ||
+        `${row.surname} ${row.first_name}`.toLowerCase().includes(term) ||
+        row.application_no.toLowerCase().includes(term) ||
+        row.email.toLowerCase().includes(term);
+      return matchesStatus && matchesTerm;
+    });
+  }, [apps.data, search, status]);
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6">
+      <div>
+        <h1 className="text-2xl font-black tracking-tight text-plum">Applications</h1>
+        <p className="mt-1 text-sm text-slate-500">
+          {apps.data?.length ?? 0} total · review, filter and move candidates through the process.
+        </p>
+      </div>
+
+      {error && <Alert tone="error">{error}</Alert>}
+
+      <div className="flex flex-wrap gap-3">
+        <div className="relative min-w-[240px] flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Input
+            placeholder="Search name, application number or email"
+            className="pl-9"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </div>
+        <select
+          className="h-11 rounded-lg border border-slate-200 bg-white px-3 text-sm"
+          value={status}
+          onChange={(event) => setStatus(event.target.value)}
+        >
+          <option value="all">All statuses</option>
+          {STATUSES.map((value) => (
+            <option key={value} value={value}>
+              {value.replace('_', ' ')}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <Card className="overflow-hidden p-0">
+        {apps.isLoading ? (
+          <div className="flex items-center gap-3 p-6 text-sm text-slate-500">
+            <Spinner /> Loading applications…
+          </div>
+        ) : filtered.length === 0 ? (
+          <p className="p-6 text-sm text-slate-500">No applications match.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-400">
+                <tr>
+                  <th className="px-4 py-3 font-bold">Candidate</th>
+                  <th className="px-4 py-3 font-bold">Application</th>
+                  <th className="px-4 py-3 font-bold">Exam no.</th>
+                  <th className="px-4 py-3 font-bold">Class</th>
+                  <th className="px-4 py-3 font-bold">Status</th>
+                  <th className="px-4 py-3 font-bold">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filtered.map((row) => (
+                  <tr key={row.id}>
+                    <td className="px-4 py-3">
+                      <p className="font-semibold text-slate-900">
+                        {row.surname} {row.first_name}
+                      </p>
+                      <p className="text-xs text-slate-400">{row.email}</p>
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs text-slate-600">{row.application_no}</td>
+                    <td className="px-4 py-3 font-mono text-xs text-slate-600">{row.exam_no ?? '—'}</td>
+                    <td className="px-4 py-3 text-slate-600">{row.proposed_class}</td>
+                    <td className="px-4 py-3">
+                      <Badge tone={tone[row.status] ?? 'slate'}>{row.status.replace('_', ' ')}</Badge>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2">
+                        <select
+                          className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-xs"
+                          value={row.status}
+                          onChange={(event) =>
+                            setApplicationStatus.mutate({ id: row.id, next: event.target.value })
+                          }
+                        >
+                          {STATUSES.map((value) => (
+                            <option key={value} value={value}>
+                              {value.replace('_', ' ')}
+                            </option>
+                          ))}
+                        </select>
+                        <Link
+                          to={`/slip/${encodeURIComponent(row.application_no)}`}
+                          className="text-xs font-bold text-plum hover:underline"
+                        >
+                          Slip
+                        </Link>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}

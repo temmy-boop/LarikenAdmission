@@ -10,6 +10,12 @@ import AuthCallback from '@/pages/AuthCallback';
 import Dashboard from '@/pages/Dashboard';
 import Admin from '@/pages/Admin';
 import Audit from '@/pages/Audit';
+import Applications from '@/pages/admin/Applications';
+import Sessions from '@/pages/admin/Sessions';
+import Pins from '@/pages/admin/Pins';
+import Apply from '@/pages/apply/Apply';
+import Slip from '@/pages/apply/Slip';
+import Progress from '@/pages/Progress';
 import Forbidden from '@/pages/Forbidden';
 import NotFound from '@/pages/NotFound';
 
@@ -42,6 +48,15 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/auth/callback" element={<AuthCallback />} />
       <Route path="/forbidden" element={<Forbidden />} />
+      <Route path="/apply" element={<Apply />} />
+      <Route
+        path="/slip/:applicationNo"
+        element={
+          <RequireAuth>
+            <Slip />
+          </RequireAuth>
+        }
+      />
 
       <Route
         element={
@@ -51,11 +66,36 @@ export default function App() {
         }
       >
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/progress" element={<Progress />} />
         <Route
           path="/admin"
           element={
             <RequireRole roles={STAFF_ROLES}>
               <Admin />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/admin/applications"
+          element={
+            <RequireRole roles={STAFF_ROLES}>
+              <Applications />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/admin/sessions"
+          element={
+            <RequireRole roles={ADMIN_ROLES}>
+              <Sessions />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/admin/pins"
+          element={
+            <RequireRole roles={ADMIN_ROLES}>
+              <Pins />
             </RequireRole>
           }
         />

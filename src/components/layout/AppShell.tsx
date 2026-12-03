@@ -1,5 +1,16 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { GraduationCap, LayoutDashboard, LogOut, ShieldCheck } from 'lucide-react';
+import {
+  GraduationCap,
+  LayoutDashboard,
+  LogOut,
+  ShieldCheck,
+  FileText,
+  ClipboardList,
+  KeyRound,
+  CalendarDays,
+  History,
+  type LucideIcon,
+} from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/auth/context';
 import { useProfile } from '@/auth/useProfile';
@@ -7,12 +18,24 @@ import { ADMIN_ROLES, ROLE_LABELS, STAFF_ROLES } from '@/auth/role';
 import { useSettings } from '@/hooks/usePortal';
 import { Badge, Spinner } from '@/components/ui';
 import { cn } from '@/lib/cn';
+import type { UserRole } from '@/types/database';
 
-const NAV_ITEMS = [
+interface NavItem {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  roles: readonly UserRole[] | null;
+}
+
+const NAV_ITEMS: NavItem[] = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: null },
-  { to: '/admin', label: 'Admissions', icon: ShieldCheck, roles: STAFF_ROLES },
-  { to: '/admin/audit', label: 'Audit log', icon: ShieldCheck, roles: ADMIN_ROLES },
-] as const;
+  { to: '/progress', label: 'My application', icon: FileText, roles: null },
+  { to: '/admin', label: 'Overview', icon: ShieldCheck, roles: STAFF_ROLES },
+  { to: '/admin/applications', label: 'Applications', icon: ClipboardList, roles: STAFF_ROLES },
+  { to: '/admin/pins', label: 'PINs', icon: KeyRound, roles: ADMIN_ROLES },
+  { to: '/admin/sessions', label: 'Sessions', icon: CalendarDays, roles: ADMIN_ROLES },
+  { to: '/admin/audit', label: 'Audit log', icon: History, roles: ADMIN_ROLES },
+];
 
 export function AppShell() {
   const navigate = useNavigate();
