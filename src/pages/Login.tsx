@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, GraduationCap, Lock, Mail, User } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { env } from '@/lib/env';
@@ -10,6 +10,8 @@ type Mode = 'code' | 'password';
 type Step = 'email' | 'code';
 
 export default function Login() {
+  const [params] = useSearchParams();
+  const next = params.get('next');
   const [mode, setMode] = useState<Mode>('code');
 
   // magic link / OTP
@@ -36,6 +38,13 @@ export default function Login() {
     setBusy(true);
     setError(null);
 
+    // Signing in as a different email must not keep an existing (e.g. admin)
+    // session alive, otherwise the old session masks the new sign-in.
+    const { data: existing } = await supabase.auth.getSession();
+    if (existing.session) {
+      await supabase.auth.signOut();
+    }
+
     const { error: sendError } = await supabase.auth.signInWithOtp({
       email: email.trim(),
       options: {
@@ -49,6 +58,16 @@ export default function Login() {
     if (sendError) {
       setError(sendError.message);
       return;
+    }
+
+    try {
+      if (next && next.startsWith('/')) {
+        sessionStorage.setItem('lariken:next', next);
+      } else {
+        sessionStorage.removeItem('lariken:next');
+      }
+    } catch {
+      /* storage unavailable */
     }
 
     setNotice(`We sent a sign-in link and a 6-digit code to ${email.trim()}.`);

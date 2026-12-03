@@ -45,6 +45,20 @@ export default function AuthCallback() {
       if (cancelled) return;
 
       const role = ((profile?.role as UserRole | undefined) ?? 'APPLICANT');
+
+      let next: string | null = null;
+      try {
+        next = sessionStorage.getItem('lariken:next');
+        sessionStorage.removeItem('lariken:next');
+      } catch {
+        next = null;
+      }
+
+      if (next && next.startsWith('/')) {
+        navigate(next, { replace: true });
+        return;
+      }
+
       navigate(homeFor(role), { replace: true });
     })();
 

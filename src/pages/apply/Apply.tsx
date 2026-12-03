@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { env } from '@/lib/env';
 import { useAuth } from '@/auth/context';
 import { useProfile } from '@/auth/useProfile';
+import { STAFF_ROLES } from '@/auth/role';
 import { useCurrentSession, useSettings } from '@/hooks/usePortal';
 import { Alert, Badge, Button, Card, Field, Input } from '@/components/ui';
 import { cn } from '@/lib/cn';
@@ -238,11 +239,39 @@ export default function Apply() {
             We use your email to create your application account. No password needed.
           </p>
           <Link
-            to="/login"
+            to="/login?next=/apply"
             className="mt-5 inline-flex h-11 items-center rounded-lg bg-plum px-6 text-sm font-bold text-white"
           >
             Continue to sign in
           </Link>
+        </Card>
+      </div>
+    );
+  }
+
+  if (profile.data && STAFF_ROLES.includes(profile.data.role)) {
+    return (
+      <div className="mx-auto max-w-lg px-4 py-16">
+        <Card className="text-center">
+          <KeyRound className="mx-auto h-8 w-8 text-plum" />
+          <h1 className="mt-3 text-lg font-black text-slate-900">You are signed in as staff</h1>
+          <p className="mt-2 text-sm text-slate-500">
+            {authSession.user.email} has the {profile.data.role.replace('_', ' ')} role. Applications
+            must be submitted from a separate applicant account so the records stay clean.
+          </p>
+          <button
+            type="button"
+            onClick={async () => {
+              await supabase.auth.signOut();
+              window.location.assign('/login?next=/apply');
+            }}
+            className="mt-5 inline-flex h-11 items-center rounded-lg bg-plum px-6 text-sm font-bold text-white"
+          >
+            Sign out and continue as an applicant
+          </button>
+          <p className="mt-4 text-xs text-slate-400">
+            Or open this page in a private window with the applicant&apos;s email.
+          </p>
         </Card>
       </div>
     );
