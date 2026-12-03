@@ -15,6 +15,7 @@ import Sessions from '@/pages/admin/Sessions';
 import Pins from '@/pages/admin/Pins';
 import ExamCentres from '@/pages/admin/ExamCentres';
 import ApplicationDetail from '@/pages/admin/ApplicationDetail';
+import Exams from '@/pages/admin/Exams';
 import Apply from '@/pages/apply/Apply';
 import Slip from '@/pages/apply/Slip';
 import Progress from '@/pages/Progress';
@@ -116,6 +117,14 @@ export default function App() {
           element={
             <RequireRole roles={STAFF_ROLES}>
               <ApplicationDetail />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/admin/exams"
+          element={
+            <RequireRole roles={STAFF_ROLES}>
+              <Exams />
             </RequireRole>
           }
         />

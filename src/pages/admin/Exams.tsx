@@ -1,0 +1,373 @@
+import { useMemo, useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import * as XLSX from 'xlsx';
+import { Calculator, Save, Upload } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import { useCurrentSession } from '@/hooks/usePortal';
+import { Alert, Badge, Button, Card, Field, Input, Spinner } from '@/components/ui';
+
+interface Subject {
+  id: string;
+  name: string;
+  max_score: number;
+}
+
+interface Candidate {
+  id: string;
+  application_no: string;
+  exam_no: string | null;
+  surname: string;
+  first_name: string;
+  total_score: number | null;
+  outcome: string;
+}
+
+interface ScoreRow {
+  application_id: string;
+  subject_id: string;
+  score: number;
+}
+
+export default function Exams() {
+  const queryClient = useQueryClient();
+  const { session } = useCurrentSession();
+  const sessionId = session.data?.id;
+
+  const [edits, setEdits] = useState<Record<string, Record<string, string>>>({});
+  const [cutoff, setCutoff] = useState<string>('');
+  const [subjectMins, setSubjectMins] = useState<Record<string, string>>({});
+  const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const subjects = useQuery({
+    queryKey: ['subjects', sessionId],
+    enabled: Boolean(sessionId),
+    queryFn: async (): Promise<Subject[]> => {
+      const { data, error } = await supabase
+        .from('exam_subjects')
+        .select('id, name, max_score')
+        .eq('session_id', sessionId)
+        .order('sort_order');
+      if (error) throw error;
+      return (data ?? []) as Subject[];
+    },
+  });
+
+  const candidates = useQuery({
+    queryKey: ['candidates', sessionId],
+    enabled: Boolean(sessionId),
+    queryFn: async (): Promise<Candidate[]> => {
+      const { data, error } = await supabase
+        .from('applications')
+        .select('id, application_no, exam_no, surname, first_name, total_score, outcome')
+        .eq('session_id', sessionId)
+        .not('status', 'in', '(REJECTED,NOT_ADMITTED)')
+        .order('application_no');
+      if (error) throw error;
+      return (data ?? []) as Candidate[];
+    },
+  });
+
+  const scores = useQuery({
+    queryKey: ['scores', sessionId],
+    enabled: Boolean(sessionId),
+    queryFn: async (): Promise<ScoreRow[]> => {
+      const { data, error } = await supabase
+        .from('exam_scores')
+        .select('application_id, subject_id, score')
+        .limit(5000);
+      if (error) throw error;
+      return (data ?? []) as ScoreRow[];
+    },
+  });
+
+  const cutoffRow = useQuery({
+    queryKey: ['cutoff', sessionId],
+    enabled: Boolean(sessionId),
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('cutoffs')
+        .select('total_min, subject_min')
+        .eq('session_id', sessionId)
+        .maybeSingle();
+      if (error) throw error;
+      return (data ?? null) as { total_min: number; subject_min: Record<string, number> } | null;
+    },
+  });
+
+  const scoreMap = useMemo(() => {
+    const map: Record<string, Record<string, number>> = {};
+    for (const row of scores.data ?? []) {
+      const entry = map[row.application_id] ?? {};
+      entry[row.subject_id] = Number(row.score);
+      map[row.application_id] = entry;
+    }
+    return map;
+  }, [scores.data]);
+
+  function valueFor(appId: string, subjectId: string): string {
+    const edited = edits[appId]?.[subjectId];
+    if (edited !== undefined) return edited;
+    const existing = scoreMap[appId]?.[subjectId];
+    return existing === undefined ? '' : String(existing);
+  }
+
+  function setScore(appId: string, subjectId: string, value: string) {
+    setEdits((prev) => ({
+      ...prev,
+      [appId]: { ...(prev[appId] ?? {}), [subjectId]: value },
+    }));
+  }
+
+  const saveRow = useMutation({
+    mutationFn: async (appId: string) => {
+      const row = edits[appId] ?? {};
+      const payload = Object.entries(row)
+        .filter(([, value]) => value !== '')
+        .map(([subjectId, value]) => ({ subject_id: subjectId, score: Number(value) }));
+
+      const { error } = await supabase.rpc('admin_save_scores', {
+        p_application: appId,
+        p_scores: payload,
+      });
+      if (error) throw error;
+      return payload.length;
+    },
+    onSuccess: (count) => {
+      setMessage({ tone: 'success', text: `Saved ${count} score(s).` });
+      queryClient.invalidateQueries({ queryKey: ['scores'] });
+      queryClient.invalidateQueries({ queryKey: ['candidates'] });
+    },
+    onError: (err: Error) => setMessage({ tone: 'error', text: err.message }),
+  });
+
+  const saveCutoff = useMutation({
+    mutationFn: async () => {
+      const mins: Record<string, number> = {};
+      for (const [name, value] of Object.entries(subjectMins)) {
+        if (value !== '') mins[name] = Number(value);
+      }
+      const { error } = await supabase.rpc('admin_save_cutoff', {
+        p_session: sessionId,
+        p_total: cutoff === '' ? 0 : Number(cutoff),
+        p_subject_min: mins,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      setMessage({ tone: 'success', text: 'Cut-off saved.' });
+      queryClient.invalidateQueries({ queryKey: ['cutoff'] });
+    },
+    onError: (err: Error) => setMessage({ tone: 'error', text: err.message }),
+  });
+
+  const compute = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.rpc('admin_compute_outcomes', { p_session: sessionId });
+      if (error) throw error;
+      return data as { successful: number; not_successful: number; cutoff: number };
+    },
+    onSuccess: (data) => {
+      setMessage({
+        tone: 'success',
+        text: `Cut-off ${data.cutoff}: ${data.successful} successful, ${data.not_successful} not successful.`,
+      });
+      queryClient.invalidateQueries({ queryKey: ['candidates'] });
+    },
+    onError: (err: Error) => setMessage({ tone: 'error', text: err.message }),
+  });
+
+  const importRows = useMutation({
+    mutationFn: async (rows: Record<string, unknown>[]) => {
+      const payload = rows.map((row) => ({
+        application_no: String(row['Application No'] ?? row['application_no'] ?? '').trim(),
+        subject: String(row['Subject'] ?? row['subject'] ?? '').trim(),
+        score: Number(row['Score'] ?? row['score'] ?? 0),
+      }));
+
+      const { data, error } = await supabase.rpc('admin_import_scores', {
+        p_session: sessionId,
+        p_rows: payload,
+      });
+      if (error) throw error;
+      return data as { imported: number; errors: { row: unknown; error: string }[] };
+    },
+    onSuccess: (data) => {
+      setMessage({
+        tone: data.errors.length ? 'error' : 'success',
+        text: `${data.imported} score(s) imported. ${data.errors.length} row(s) failed.`,
+      });
+      queryClient.invalidateQueries({ queryKey: ['scores'] });
+      queryClient.invalidateQueries({ queryKey: ['candidates'] });
+    },
+    onError: (err: Error) => setMessage({ tone: 'error', text: err.message }),
+  });
+
+  async function handleFile(file: File) {
+    const buffer = await file.arrayBuffer();
+    const workbook = XLSX.read(buffer, { type: 'array' });
+    const sheet = workbook.Sheets[workbook.SheetNames[0] ?? ''];
+    if (!sheet) {
+      setMessage({ tone: 'error', text: 'That file has no sheets.' });
+      return;
+    }
+    const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet);
+    importRows.mutate(rows);
+  }
+
+  if (subjects.isLoading || candidates.isLoading) {
+    return (
+      <div className="flex items-center gap-3 text-sm text-slate-500">
+        <Spinner /> Loading examination data…
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6">
+      <div>
+        <h1 className="text-2xl font-black tracking-tight text-plum">Examinations</h1>
+        <p className="mt-1 text-sm text-slate-500">
+          {session.data?.name} · enter scores, import a spreadsheet, set the cut-off.
+        </p>
+      </div>
+
+      {message && <Alert tone={message.tone}>{message.text}</Alert>}
+
+      <Card className="space-y-4">
+        <h2 className="text-sm font-bold text-slate-900">Cut-off</h2>
+        <div className="grid gap-4 sm:grid-cols-4">
+          <Field label="Total cut-off" htmlFor="cutoff-total">
+            <Input
+              id="cutoff-total"
+              type="number"
+              min={0}
+              placeholder={String(cutoffRow.data?.total_min ?? '')}
+              value={cutoff}
+              onChange={(event) => setCutoff(event.target.value)}
+            />
+          </Field>
+          {(subjects.data ?? []).map((subject) => (
+            <Field key={subject.id} label={`${subject.name} min`} htmlFor={`min-${subject.id}`}>
+              <Input
+                id={`min-${subject.id}`}
+                type="number"
+                min={0}
+                max={subject.max_score}
+                placeholder={String(cutoffRow.data?.subject_min?.[subject.name] ?? '')}
+                value={subjectMins[subject.name] ?? ''}
+                onChange={(event) =>
+                  setSubjectMins((prev) => ({ ...prev, [subject.name]: event.target.value }))
+                }
+              />
+            </Field>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <Button variant="secondary" onClick={() => saveCutoff.mutate()} loading={saveCutoff.isPending}>
+            <Save className="h-4 w-4" /> Save cut-off
+          </Button>
+          <Button onClick={() => compute.mutate()} loading={compute.isPending}>
+            <Calculator className="h-4 w-4" /> Compute outcomes
+          </Button>
+        </div>
+      </Card>
+
+      <Card className="space-y-3">
+        <h2 className="text-sm font-bold text-slate-900">Import scores</h2>
+        <p className="text-xs leading-relaxed text-slate-500">
+          Spreadsheet columns: <code>Application No</code>, <code>Subject</code>, <code>Score</code>.
+          Rows that fail are reported and skipped.
+        </p>
+        <input
+          ref={fileRef}
+          type="file"
+          accept=".xlsx,.xls,.csv"
+          className="hidden"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) handleFile(file);
+            event.target.value = '';
+          }}
+        />
+        <Button variant="secondary" onClick={() => fileRef.current?.click()} loading={importRows.isPending}>
+          <Upload className="h-4 w-4" /> Choose spreadsheet
+        </Button>
+      </Card>
+
+      <Card className="overflow-hidden p-0">
+        {(candidates.data ?? []).length === 0 ? (
+          <p className="p-6 text-sm text-slate-500">No applications for this session yet.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-400">
+                <tr>
+                  <th className="px-4 py-3 font-bold">Candidate</th>
+                  {(subjects.data ?? []).map((subject) => (
+                    <th key={subject.id} className="px-3 py-3 font-bold">
+                      {subject.name}
+                      <span className="ml-1 font-normal normal-case text-slate-300">
+                        /{subject.max_score}
+                      </span>
+                    </th>
+                  ))}
+                  <th className="px-3 py-3 font-bold">Total</th>
+                  <th className="px-3 py-3 font-bold">Outcome</th>
+                  <th className="px-3 py-3 font-bold" />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {(candidates.data ?? []).map((candidate) => (
+                  <tr key={candidate.id}>
+                    <td className="px-4 py-3">
+                      <p className="font-semibold text-slate-900">
+                        {candidate.surname} {candidate.first_name}
+                      </p>
+                      <p className="font-mono text-[11px] text-slate-400">
+                        {candidate.exam_no ?? candidate.application_no}
+                      </p>
+                    </td>
+                    {(subjects.data ?? []).map((subject) => (
+                      <td key={subject.id} className="px-3 py-2">
+                        <input
+                          type="number"
+                          min={0}
+                          max={subject.max_score}
+                          value={valueFor(candidate.id, subject.id)}
+                          onChange={(event) => setScore(candidate.id, subject.id, event.target.value)}
+                          className="h-9 w-20 rounded-md border border-slate-200 px-2 text-sm tabular-nums"
+                        />
+                      </td>
+                    ))}
+                    <td className="px-3 py-3 font-bold tabular-nums text-slate-800">
+                      {candidate.total_score ?? '—'}
+                    </td>
+                    <td className="px-3 py-3">
+                      {candidate.outcome === 'PENDING' ? (
+                        <span className="text-xs text-slate-400">Pending</span>
+                      ) : (
+                        <Badge tone={candidate.outcome === 'SUCCESSFUL' ? 'green' : 'amber'}>
+                          {candidate.outcome.replace('_', ' ')}
+                        </Badge>
+                      )}
+                    </td>
+                    <td className="px-3 py-3">
+                      <button
+                        type="button"
+                        onClick={() => saveRow.mutate(candidate.id)}
+                        className="inline-flex items-center gap-1 rounded-md bg-plum px-3 py-1.5 text-xs font-bold text-white"
+                      >
+                        <Save className="h-3.5 w-3.5" /> Save
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}
