@@ -13,6 +13,7 @@ import { useQuery } from '@tanstack/react-query';
 import { cn } from '@/lib/cn';
 import { NIGERIAN_STATES, getLGAsForState } from '@/utils/nigerianLocations';
 import {
+  ADMISSION_GROUPS,
   DECLARATION_GROUPS,
   FAMILY_GROUPS,
   PERSONAL_GROUPS,
@@ -186,7 +187,6 @@ export default function Apply() {
   const [pinState, setPinState] = useState<'idle' | 'checking' | 'ok'>('idle');
   const [values, setValues] = useState<Values>({
     nationality: 'Nigerian',
-    proposed_class: 'JSS 1',
   });
   const [languages, setLanguages] = useState([
     { language: 'English', fluent: 'yes' },
@@ -221,7 +221,12 @@ export default function Apply() {
   });
 
   const groups = useMemo(
-    () => [PERSONAL_GROUPS, FAMILY_GROUPS, SCHOOL_GROUPS, DECLARATION_GROUPS],
+    () => [
+      [...ADMISSION_GROUPS, ...PERSONAL_GROUPS],
+      FAMILY_GROUPS,
+      SCHOOL_GROUPS,
+      DECLARATION_GROUPS,
+    ],
     [],
   );
 

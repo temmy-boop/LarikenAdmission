@@ -21,6 +21,29 @@ export const CLASS_OPTIONS = ['JSS 1', 'JSS 2', 'JSS 3', 'SSS 1', 'SSS 2', 'SSS 
 export const RATING_OPTIONS = ['Very Good', 'Good', 'Average', 'Barely Average'] as const;
 export const SPONSOR_OPTIONS = ['Father', 'Mother', 'Both', 'Other'] as const;
 
+export const ADMISSION_GROUPS: FieldGroup[] = [
+  {
+    title: 'Admission details',
+    description: 'Choose the class the child is applying for and, if you wish, a preferred centre.',
+    fields: [
+      {
+        key: 'proposed_class',
+        label: 'Class applying for',
+        type: 'select',
+        options: CLASS_OPTIONS,
+        required: true,
+        hint: 'This is the class the child would join if admitted.',
+      },
+      {
+        key: 'exam_centre',
+        label: 'Preferred examination centre',
+        type: 'select',
+        hint: 'Centres are published by the school.',
+      },
+    ],
+  },
+];
+
 export const PERSONAL_GROUPS: FieldGroup[] = [
   {
     title: 'Personal data',
@@ -38,7 +61,6 @@ export const PERSONAL_GROUPS: FieldGroup[] = [
       { key: 'phone', label: 'Mobile number', type: 'tel', required: true },
       { key: 'address', label: 'Residential address', span: 2 },
       { key: 'sibling_in_college', label: 'Brother / sister presently in the college' },
-      { key: 'proposed_class', label: 'Proposed class of entry', type: 'select', options: CLASS_OPTIONS, required: true },
     ],
   },
 ];
@@ -73,7 +95,6 @@ export const SCHOOL_GROUPS: FieldGroup[] = [
     title: 'Previous school',
     fields: [
       { key: 'principal_contact', label: 'Email / phone of last head teacher', span: 2 },
-      { key: 'exam_centre', label: 'Preferred examination centre' },
       { key: 'awards', label: 'Exceptional awards won', type: 'textarea', span: 2 },
       { key: 'favourite_subject', label: 'Subject the child enjoys most' },
       {
