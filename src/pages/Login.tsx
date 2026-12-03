@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, GraduationCap, Lock, Mail, User } from 'lucide-react';
+import { ArrowLeft, GraduationCap, Mail, User } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { env } from '@/lib/env';
-import { Alert, Button, Field, Input } from '@/components/ui';
+import { Alert, Button, Field, Input, PasswordInput } from '@/components/ui';
 import { cn } from '@/lib/cn';
 
-type Mode = 'code' | 'password';
+type Mode = 'code' | 'password' | 'reset';
 type Step = 'email' | 'code';
 
 export default function Login() {
@@ -92,6 +92,28 @@ export default function Login() {
     }
 
     window.location.assign('/auth/callback');
+  }
+
+  async function sendReset(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${env.siteUrl}/reset-password`,
+    });
+
+    setBusy(false);
+
+    if (resetError) {
+      setError(resetError.message);
+      return;
+    }
+
+    setNotice(
+      `If ${email.trim()} belongs to an account, a password reset link is on its way. Check the inbox and spam folder.`,
+    );
   }
 
   async function signInWithPassword(event: FormEvent) {
@@ -183,7 +205,6 @@ export default function Login() {
               Staff password
             </button>
           </div>
-
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             {error && (
               <div className="mb-4">
@@ -289,28 +310,63 @@ export default function Login() {
                 </Field>
 
                 <Field label="Password" htmlFor="password">
-                  <div className="relative">
-                    <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <Input
-                      id="password"
-                      type="password"
-                      required
-                      autoComplete="current-password"
-                      placeholder="••••••••"
-                      className="pl-9"
-                      value={password}
-                      onChange={(event) => setPassword(event.target.value)}
-                    />
-                  </div>
+                  <PasswordInput
+                    id="password"
+                    required
+                    autoComplete="current-password"
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                  />
                 </Field>
 
                 <Button type="submit" className="w-full" loading={busy}>
                   Sign in
                 </Button>
 
+                <button
+                  type="button"
+                  onClick={() => switchMode('reset')}
+                  className="w-full text-center text-xs font-semibold text-slate-500 hover:text-plum"
+                >
+                  Forgot password?
+                </button>
+
                 <p className="text-center text-xs leading-relaxed text-slate-400">
                   Staff accounts are created by the school administrator.
                 </p>
+              </form>
+            )}
+
+            {mode === 'reset' && (
+              <form onSubmit={sendReset} className="space-y-4">
+                <Field
+                  label="Email address"
+                  htmlFor="reset-email"
+                  hint="We will email a link to set a new password."
+                >
+                  <Input
+                    id="reset-email"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                  />
+                </Field>
+
+                <Button type="submit" className="w-full" loading={busy}>
+                  Send reset link
+                </Button>
+
+                <button
+                  type="button"
+                  onClick={() => switchMode('password')}
+                  className="w-full text-center text-xs font-semibold text-slate-500 hover:text-plum"
+                >
+                  Back to sign in
+                </button>
               </form>
             )}
           </div>

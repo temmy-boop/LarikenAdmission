@@ -16,6 +16,7 @@ import Pins from '@/pages/admin/Pins';
 import Apply from '@/pages/apply/Apply';
 import Slip from '@/pages/apply/Slip';
 import Progress from '@/pages/Progress';
+import ResetPassword from '@/pages/ResetPassword';
 import Forbidden from '@/pages/Forbidden';
 import NotFound from '@/pages/NotFound';
 
@@ -47,6 +48,7 @@ export default function App() {
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
       <Route path="/auth/callback" element={<AuthCallback />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/forbidden" element={<Forbidden />} />
       <Route path="/apply" element={<Apply />} />
       <Route
