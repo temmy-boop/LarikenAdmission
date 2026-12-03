@@ -177,6 +177,27 @@ export default function Exams() {
     onError: (err: Error) => setMessage({ tone: 'error', text: err.message }),
   });
 
+  const publish = useMutation({
+    mutationFn: async (value: boolean) => {
+      const { data, error } = await supabase.rpc('admin_publish_results', {
+        p_session: sessionId,
+        p_publish: value,
+      });
+      if (error) throw error;
+      return data as number;
+    },
+    onSuccess: (count, value) => {
+      setMessage({
+        tone: 'success',
+        text: value
+          ? `Results published for ${count} candidate(s).`
+          : `Results unpublished (${count} candidate(s) had outcomes).`,
+      });
+      queryClient.invalidateQueries({ queryKey: ['candidates'] });
+    },
+    onError: (err: Error) => setMessage({ tone: 'error', text: err.message }),
+  });
+
   const importRows = useMutation({
     mutationFn: async (rows: Record<string, unknown>[]) => {
       const payload = rows.map((row) => ({
@@ -269,6 +290,20 @@ export default function Exams() {
           </Button>
           <Button onClick={() => compute.mutate()} loading={compute.isPending}>
             <Calculator className="h-4 w-4" /> Compute outcomes
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => publish.mutate(true)}
+            loading={publish.isPending && publish.variables === true}
+          >
+            Publish results
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={() => publish.mutate(false)}
+            loading={publish.isPending && publish.variables === false}
+          >
+            Unpublish
           </Button>
         </div>
       </Card>

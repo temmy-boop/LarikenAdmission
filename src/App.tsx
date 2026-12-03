@@ -16,9 +16,11 @@ import Pins from '@/pages/admin/Pins';
 import ExamCentres from '@/pages/admin/ExamCentres';
 import ApplicationDetail from '@/pages/admin/ApplicationDetail';
 import Exams from '@/pages/admin/Exams';
+import Sittings from '@/pages/admin/Sittings';
 import Apply from '@/pages/apply/Apply';
 import Slip from '@/pages/apply/Slip';
 import Progress from '@/pages/Progress';
+import Results from '@/pages/Results';
 import ResetPassword from '@/pages/ResetPassword';
 import Forbidden from '@/pages/Forbidden';
 import NotFound from '@/pages/NotFound';
@@ -54,6 +56,7 @@ export default function App() {
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/forbidden" element={<Forbidden />} />
       <Route path="/apply" element={<Apply />} />
+      <Route path="/results" element={<Results />} />
       <Route
         path="/slip/:applicationNo"
         element={
@@ -125,6 +128,14 @@ export default function App() {
           element={
             <RequireRole roles={STAFF_ROLES}>
               <Exams />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/admin/sittings"
+          element={
+            <RequireRole roles={STAFF_ROLES}>
+              <Sittings />
             </RequireRole>
           }
         />

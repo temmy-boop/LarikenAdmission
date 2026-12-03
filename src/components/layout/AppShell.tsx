@@ -35,6 +35,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/admin', label: 'Overview', icon: ShieldCheck, roles: STAFF_ROLES },
   { to: '/admin/applications', label: 'Applications', icon: ClipboardList, roles: STAFF_ROLES },
   { to: '/admin/exams', label: 'Examinations', icon: ClipboardCheck, roles: STAFF_ROLES },
+  { to: '/admin/sittings', label: 'Sittings', icon: CalendarDays, roles: STAFF_ROLES },
   { to: '/admin/pins', label: 'PINs', icon: KeyRound, roles: ADMIN_ROLES },
   { to: '/admin/centres', label: 'Exam centres', icon: MapPin, roles: STAFF_ROLES },
   { to: '/admin/sessions', label: 'Sessions', icon: CalendarDays, roles: ADMIN_ROLES },
