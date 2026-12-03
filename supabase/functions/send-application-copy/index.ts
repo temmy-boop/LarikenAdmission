@@ -3,7 +3,14 @@
 // JWT verification is ON; the caller must own the application (staff may resend).
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
-import { logMessage, sendEmail, sendWhatsApp, whatsappConfigured } from '../_shared/notify.ts';
+import {
+  logMessage,
+  sendEmail,
+  sendWhatsApp,
+  sendWhatsAppTemplate,
+  templateFor,
+  whatsappConfigured,
+} from '../_shared/notify.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -237,17 +244,26 @@ Deno.serve(async (req) => {
     };
 
     if (whatsappConfigured && app.phone) {
+      const template = templateFor('application');
+
       const body =
         `Hello ${fullName}, your application to ${school} was received.\n` +
         `Application: ${app.application_no}\n` +
         `Exam number: ${app.exam_no ?? 'pending'}\n` +
         `Keep this message — you will need it on examination day.`;
 
-      whatsapp = await sendWhatsApp(app.phone, body);
+      whatsapp = template
+        ? await sendWhatsAppTemplate(app.phone, template, [
+            fullName,
+            app.application_no,
+            app.exam_no ?? 'pending',
+          ])
+        : await sendWhatsApp(app.phone, body);
+
       await logMessage(admin, {
         channel: 'WHATSAPP',
         recipient: app.phone,
-        template: 'application_copy',
+        template: template ?? 'application_copy',
         status: whatsapp.ok ? 'SENT' : whatsapp.skipped ? 'SKIPPED' : 'FAILED',
         error: whatsapp.error ?? null,
       });

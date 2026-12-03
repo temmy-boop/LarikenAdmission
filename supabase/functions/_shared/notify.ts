@@ -13,6 +13,17 @@ const WA_API_VERSION = Deno.env.get('WHATSAPP_API_VERSION') ?? 'v20.0';
 export const emailConfigured = Boolean(GMAIL_USER && GMAIL_PASSWORD);
 export const whatsappConfigured = Boolean(WA_TOKEN && WA_PHONE_ID);
 
+const TEMPLATE_APPLICATION = Deno.env.get('WHATSAPP_TEMPLATE_APPLICATION') ?? '';
+const TEMPLATE_ADMISSION = Deno.env.get('WHATSAPP_TEMPLATE_ADMISSION') ?? '';
+const TEMPLATE_LANG = Deno.env.get('WHATSAPP_TEMPLATE_LANG') ?? 'en_US';
+
+export function templateFor(kind: 'application' | 'admission'): string | null {
+  const name = kind === 'application' ? TEMPLATE_APPLICATION : TEMPLATE_ADMISSION;
+  return name || null;
+}
+
+export const templateLanguage = TEMPLATE_LANG;
+
 /** Nigerian numbers are stored locally (0803…); WhatsApp wants 234803… */
 export function normalisePhone(input: string | null | undefined): string | null {
   if (!input) return null;
@@ -90,6 +101,59 @@ export async function sendWhatsApp(
         ok: false,
         error: payload?.error?.message ?? `WhatsApp HTTP ${response.status}`,
       };
+    }
+
+    return { ok: true, id: payload?.messages?.[0]?.id };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : 'WhatsApp failed' };
+  }
+}
+
+/** WhatsApp-approved template message (required for business-initiated sends). */
+export async function sendWhatsAppTemplate(
+  to: string,
+  template: string,
+  params: string[],
+  lang = TEMPLATE_LANG,
+): Promise<{ ok: boolean; skipped?: boolean; error?: string; id?: string }> {
+  if (!whatsappConfigured) {
+    return { ok: false, skipped: true, error: 'WhatsApp is not configured.' };
+  }
+
+  const phone = normalisePhone(to);
+  if (!phone) return { ok: false, error: 'No valid phone number.' };
+
+  try {
+    const response = await fetch(
+      `https://graph.facebook.com/${WA_API_VERSION}/${WA_PHONE_ID}/messages`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${WA_TOKEN}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          messaging_product: 'whatsapp',
+          to: phone,
+          type: 'template',
+          template: {
+            name: template,
+            language: { code: lang },
+            components: [
+              {
+                type: 'body',
+                parameters: params.map((text) => ({ type: 'text', text })),
+              },
+            ],
+          },
+        }),
+      },
+    );
+
+    const payload = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      return { ok: false, error: payload?.error?.message ?? `WhatsApp HTTP ${response.status}` };
     }
 
     return { ok: true, id: payload?.messages?.[0]?.id };

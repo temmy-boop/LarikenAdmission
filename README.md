@@ -121,6 +121,35 @@ supabase functions deploy verify-pin-payment --use-api
 - `pin_orders.reference` is unique, so a reference can only ever issue one PIN.
 - Test card: `4084 0840 8408 4081`, any future expiry, CVV `408`, PIN `0000`, OTP `123456`.
 
+## WhatsApp notifications
+
+The notifier supports Meta's WhatsApp Cloud API. Two modes:
+
+- **Template mode (production)** — used automatically when the template vars are set.
+  Business-initiated messages *must* use an approved template.
+- **Text mode** — only works within 24 hours of the recipient messaging your business.
+
+```bash
+supabase secrets set \
+  WHATSAPP_TOKEN=EAAG... \
+  WHATSAPP_PHONE_ID=1234567890 \
+  WHATSAPP_TEMPLATE_APPLICATION=application_received \
+  WHATSAPP_TEMPLATE_ADMISSION=admission_offered \
+  WHATSAPP_TEMPLATE_LANG=en_US \
+  --project-ref inrxfxxmxzstnxzwytqv
+
+supabase functions deploy send-application-copy send-admission-notice --use-api
+```
+
+Templates expect body parameters in this order:
+
+| Template | {{1}} | {{2}} | {{3}} |
+|---|---|---|---|
+| `application_received` | candidate name | application number | exam number |
+| `admission_offered` | candidate name | class | admission number |
+
+Every attempt is recorded in `message_log` and shown under **Admin → Notifications**.
+
 ## Security model
 
 - Roles are stored in `auth.users.raw_app_meta_data.role` (service-role only) and mirrored

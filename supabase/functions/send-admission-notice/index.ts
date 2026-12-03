@@ -2,7 +2,14 @@
 // Emails and (when configured) WhatsApps an admitted candidate.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
-import { logMessage, sendEmail, sendWhatsApp, whatsappConfigured } from '../_shared/notify.ts';
+import {
+  logMessage,
+  sendEmail,
+  sendWhatsApp,
+  sendWhatsAppTemplate,
+  templateFor,
+  whatsappConfigured,
+} from '../_shared/notify.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -118,16 +125,25 @@ Deno.serve(async (req) => {
 
     let whatsapp: { ok: boolean; skipped?: boolean; error?: string } = { ok: false, skipped: true };
     if (whatsappConfigured && app.phone) {
+      const template = templateFor('admission');
+
       const body =
         `Congratulations ${fullName}! You have been admitted to ${school} (${klass}).\n` +
         `Admission number: ${student?.admission_no ?? 'pending'}\n` +
         `Sign in with your email to download the letter.`;
 
-      whatsapp = await sendWhatsApp(app.phone, body);
+      whatsapp = template
+        ? await sendWhatsAppTemplate(app.phone, template, [
+            fullName,
+            klass,
+            student?.admission_no ?? 'pending',
+          ])
+        : await sendWhatsApp(app.phone, body);
+
       await logMessage(admin, {
         channel: 'WHATSAPP',
         recipient: app.phone,
-        template: 'admission_notice',
+        template: template ?? 'admission_notice',
         status: whatsapp.ok ? 'SENT' : whatsapp.skipped ? 'SKIPPED' : 'FAILED',
         error: whatsapp.error ?? null,
       });
