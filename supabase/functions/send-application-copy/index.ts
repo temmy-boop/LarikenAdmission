@@ -3,7 +3,7 @@
 // JWT verification is ON; the caller must own the application (staff may resend).
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
-import nodemailer from 'npm:nodemailer@6.9.16';
+import { logMessage, sendEmail, sendWhatsApp, whatsappConfigured } from '../_shared/notify.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -221,26 +221,44 @@ Deno.serve(async (req) => {
   </div>
 </div>`;
 
-    const transporter = nodemailer.createTransport({
-      host: 'smtp.gmail.com',
-      port: 465,
-      secure: true,
-      auth: { user: GMAIL_USER, pass: GMAIL_PASSWORD },
+    const subject = `Application ${app.application_no} received — ${school}`;
+    const emailResult = await sendEmail(app.email, subject, html, school);
+    await logMessage(admin, {
+      channel: 'EMAIL',
+      recipient: app.email,
+      template: 'application_copy',
+      status: emailResult.ok ? 'SENT' : 'FAILED',
+      error: emailResult.error ?? null,
     });
 
-    await transporter.sendMail({
-      from: `"${school}" <${GMAIL_USER}>`,
-      to: app.email,
-      subject: `Application ${app.application_no} received — ${school}`,
-      html,
-    });
+    let whatsapp: { ok: boolean; skipped?: boolean; error?: string } = {
+      ok: false,
+      skipped: true,
+    };
+
+    if (whatsappConfigured && app.phone) {
+      const body =
+        `Hello ${fullName}, your application to ${school} was received.\n` +
+        `Application: ${app.application_no}\n` +
+        `Exam number: ${app.exam_no ?? 'pending'}\n` +
+        `Keep this message — you will need it on examination day.`;
+
+      whatsapp = await sendWhatsApp(app.phone, body);
+      await logMessage(admin, {
+        channel: 'WHATSAPP',
+        recipient: app.phone,
+        template: 'application_copy',
+        status: whatsapp.ok ? 'SENT' : whatsapp.skipped ? 'SKIPPED' : 'FAILED',
+        error: whatsapp.error ?? null,
+      });
+    }
 
     await admin
       .from('applications')
       .update({ copy_sent_at: new Date().toISOString() })
       .eq('id', app.id);
 
-    return json({ sent: true, to: app.email });
+    return json({ sent: emailResult.ok, whatsapp: whatsapp.ok, to: app.email });
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : 'Unexpected error' }, 500);
   }

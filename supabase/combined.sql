@@ -1,4 +1,4 @@
---- Lariken Admission Portal combined schema (generated 2026-12-03 11:55) ---
+--- Lariken Admission Portal combined schema (generated 2026-12-03 12:21) ---
 
 -- ===== 20261202000001_enums.sql =====
 -- 0001 — enums
@@ -2030,3 +2030,10 @@ revoke all on function public.verify_letter(text) from public, anon, authenticat
 
 grant execute on function public.issue_letter(uuid, text) to authenticated;
 grant execute on function public.verify_letter(text) to anon, authenticated;
+
+-- ===== 20261203000015_notifications.sql =====
+-- 0015 — notification bookkeeping
+alter table public.applications
+  add column if not exists admission_notice_sent_at timestamptz;
+
+create index if not exists message_log_created_idx on public.message_log (created_at desc);

@@ -12,6 +12,7 @@ import {
   History,
   MapPin,
   BarChart3,
+  MessageSquare,
   type LucideIcon,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
@@ -38,6 +39,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/admin/exams', label: 'Examinations', icon: ClipboardCheck, roles: STAFF_ROLES },
   { to: '/admin/sittings', label: 'Sittings', icon: CalendarDays, roles: STAFF_ROLES },
   { to: '/admin/reports', label: 'Reports', icon: BarChart3, roles: STAFF_ROLES },
+  { to: '/admin/notifications', label: 'Notifications', icon: MessageSquare, roles: STAFF_ROLES },
   { to: '/admin/pins', label: 'PINs', icon: KeyRound, roles: ADMIN_ROLES },
   { to: '/admin/centres', label: 'Exam centres', icon: MapPin, roles: STAFF_ROLES },
   { to: '/admin/sessions', label: 'Sessions', icon: CalendarDays, roles: ADMIN_ROLES },

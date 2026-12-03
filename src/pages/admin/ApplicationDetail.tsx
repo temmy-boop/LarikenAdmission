@@ -128,6 +128,11 @@ export default function ApplicationDetail() {
       setResult(data);
       queryClient.invalidateQueries({ queryKey: ['admin', 'application', id] });
       queryClient.invalidateQueries({ queryKey: ['admin', 'applications'] });
+      supabase.functions
+        .invoke('send-admission-notice', { body: { application_id: id } })
+        .catch(() => {
+          /* The letter is still available; the notice can be resent. */
+        });
     },
     onError: (err: Error) => setError(err.message),
   });

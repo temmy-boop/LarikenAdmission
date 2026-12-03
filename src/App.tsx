@@ -18,6 +18,7 @@ import ApplicationDetail from '@/pages/admin/ApplicationDetail';
 import Exams from '@/pages/admin/Exams';
 import Sittings from '@/pages/admin/Sittings';
 import Reports from '@/pages/admin/Reports';
+import Notifications from '@/pages/admin/Notifications';
 import Apply from '@/pages/apply/Apply';
 import Slip from '@/pages/apply/Slip';
 import AdmissionLetter from '@/pages/AdmissionLetter';
@@ -154,6 +155,14 @@ export default function App() {
           element={
             <RequireRole roles={STAFF_ROLES}>
               <Reports />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/admin/notifications"
+          element={
+            <RequireRole roles={STAFF_ROLES}>
+              <Notifications />
             </RequireRole>
           }
         />
