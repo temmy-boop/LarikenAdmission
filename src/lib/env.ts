@@ -7,6 +7,7 @@
  */
 const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL ?? '').trim();
 const supabaseAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY ?? '').trim();
+const paystackPublicKey = (import.meta.env.VITE_PAYSTACK_PUBLIC_KEY ?? '').trim();
 
 if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error(
@@ -18,5 +19,6 @@ if (!supabaseUrl || !supabaseAnonKey) {
 export const env = {
   supabaseUrl,
   supabaseAnonKey,
+  paystackPublicKey,
   siteUrl: (import.meta.env.VITE_SITE_URL ?? window.location.origin).replace(/\/$/, ''),
 } as const;

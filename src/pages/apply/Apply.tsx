@@ -1,7 +1,9 @@
 import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CheckCircle2, ChevronLeft, ChevronRight, KeyRound, Loader2, Upload } from 'lucide-react';
+import PaystackPop from '@paystack/inline-js';
 import { supabase } from '@/lib/supabase';
+import { env } from '@/lib/env';
 import { useAuth } from '@/auth/context';
 import { useProfile } from '@/auth/useProfile';
 import { useCurrentSession, useSettings } from '@/hooks/usePortal';
@@ -104,15 +106,63 @@ export default function Apply() {
   const [schools, setSchools] = useState([{ school: '', start: '', end: '' }]);
   const [passport, setPassport] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
+  const [buying, setBuying] = useState(false);
+  const [buyError, setBuyError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const setValue = (key: string, value: string) => setValues((prev) => ({ ...prev, [key]: value }));
+
+  const price = Number(session.data?.pin_price ?? 0);
 
   const admissionsOpen = Boolean(portal.data?.admissions_open) && session.data?.status === 'OPEN';
   const groups = useMemo(
     () => [PERSONAL_GROUPS, FAMILY_GROUPS, SCHOOL_GROUPS, DECLARATION_GROUPS],
     [],
   );
+
+  async function buyPin() {
+    if (!authSession?.user.email || !session.data) return;
+    setBuyError(null);
+    setBuying(true);
+
+    if (!env.paystackPublicKey) {
+      setBuyError('Paystack is not configured for this build.');
+      setBuying(false);
+      return;
+    }
+
+    const reference = `PIN-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const popup = new PaystackPop();
+
+    popup.newTransaction({
+      key: env.paystackPublicKey,
+      email: authSession.user.email,
+      amount: Math.round(price * 100),
+      reference,
+      onSuccess: async (transaction: { reference: string }) => {
+        try {
+          const { data, error: fnError } = await supabase.functions.invoke('verify-pin-payment', {
+            body: { reference: transaction.reference },
+          });
+
+          if (fnError) throw new Error('We could not verify that payment. Contact the school if you were debited.');
+
+          const code = (data as { code?: string } | null)?.code;
+          if (!code) throw new Error('Payment verified but no PIN was returned.');
+
+          setPin(code);
+          setBuying(false);
+        } catch (err) {
+          setBuyError(err instanceof Error ? err.message : 'Could not issue your PIN.');
+          setBuying(false);
+        }
+      },
+      onCancel: () => {
+        setBuying(false);
+        setBuyError('Payment cancelled.');
+      },
+    });
+  }
 
   async function checkPin(event: FormEvent) {
     event.preventDefault();
@@ -260,6 +310,29 @@ export default function Apply() {
             <p className="mt-4 text-center text-xs text-slate-400">
               Signed in as {authSession.user.email}
             </p>
+
+            {price > 0 && (
+              <div className="mt-6 border-t border-slate-100 pt-5 text-center">
+                <p className="text-sm text-slate-500">Don&apos;t have a PIN yet?</p>
+                <p className="mt-1 text-xl font-black text-plum">
+                  {new Intl.NumberFormat('en-NG', {
+                    style: 'currency',
+                    currency: 'NGN',
+                    maximumFractionDigits: 0,
+                  }).format(price)}
+                </p>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="mt-3 w-full"
+                  loading={buying}
+                  onClick={buyPin}
+                >
+                  Buy a PIN with Paystack
+                </Button>
+                {buyError && <p className="mt-2 text-xs font-medium text-rose-600">{buyError}</p>}
+              </div>
+            )}
           </Card>
         ) : (
           <form onSubmit={submit} className="space-y-6">

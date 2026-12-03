@@ -103,6 +103,24 @@ super administrator is username `lariken`; its password is held outside this rep
 > should be added at the edge before launch; a future iteration can move the whole
 > check into an Edge Function so the email is never returned to the browser.
 
+## Payments (Paystack)
+
+PIN purchase uses **Paystack Inline** with the public key, then a Supabase Edge Function
+verifies the transaction with the secret key before issuing the PIN.
+
+```bash
+# secret key — server-side only
+supabase secrets set PAYSTACK_SECRET_KEY=sk_test_xxx
+
+# deploy / redeploy
+supabase functions deploy verify-pin-payment --use-api
+```
+
+- Amount is taken from `sessions.pin_price` on the server and compared with what Paystack
+  reports; the client cannot influence it.
+- `pin_orders.reference` is unique, so a reference can only ever issue one PIN.
+- Test card: `4084 0840 8408 4081`, any future expiry, CVV `408`, PIN `0000`, OTP `123456`.
+
 ## Security model
 
 - Roles are stored in `auth.users.raw_app_meta_data.role` (service-role only) and mirrored
