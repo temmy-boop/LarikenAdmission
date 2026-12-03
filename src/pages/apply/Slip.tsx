@@ -98,9 +98,17 @@ export default function Slip() {
           <Link to="/progress" className="text-sm font-semibold text-slate-500 hover:text-plum">
             ← Back
           </Link>
-          <Button variant="secondary" onClick={() => window.print()}>
-            <Printer className="h-4 w-4" /> Print slip
-          </Button>
+          <div className="flex items-center gap-2">
+            <Link
+              to="/dashboard"
+              className="inline-flex h-10 items-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-50"
+            >
+              Return to dashboard
+            </Link>
+            <Button variant="secondary" onClick={() => window.print()}>
+              <Printer className="h-4 w-4" /> Print slip
+            </Button>
+          </div>
         </div>
 
         <Card className="overflow-hidden p-0 print:rounded-none print:border-0 print:shadow-none">

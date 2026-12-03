@@ -1,4 +1,4 @@
-import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useMemo, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CheckCircle2, ChevronLeft, ChevronRight, KeyRound, Loader2, Upload } from 'lucide-react';
 import PaystackPop from '@paystack/inline-js';
@@ -9,7 +9,9 @@ import { useProfile } from '@/auth/useProfile';
 import { STAFF_ROLES } from '@/auth/role';
 import { useCurrentSession, useSettings } from '@/hooks/usePortal';
 import { Alert, Badge, Button, Card, Field, Input } from '@/components/ui';
+import { useQuery } from '@tanstack/react-query';
 import { cn } from '@/lib/cn';
+import { NIGERIAN_STATES, getLGAsForState } from '@/utils/nigerianLocations';
 import {
   DECLARATION_GROUPS,
   FAMILY_GROUPS,
@@ -23,10 +25,20 @@ const STEPS = ['Personal', 'Family', 'School', 'Declaration'];
 
 type Values = Record<string, string>;
 
+const RELIGIONS = [
+  'Christianity',
+  'Islam',
+  'Traditional religion',
+  'Other',
+];
+
+type Centre = { id: string; name: string; address: string | null };
+
 function renderField(
   field: FieldDef,
   values: Values,
   setValue: (key: string, value: string) => void,
+  centres: Centre[],
 ) {
   const common = {
     id: field.key,
@@ -37,39 +49,115 @@ function renderField(
       setValue(field.key, e.target.value),
   };
 
+  let control: ReactNode;
+
+  if (field.key === 'state_of_origin') {
+    control = (
+      <select
+        id={field.key}
+        className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm"
+        value={values.state_of_origin ?? ''}
+        onChange={(event) => {
+          setValue('state_of_origin', event.target.value);
+          setValue('lga', '');
+        }}
+      >
+        <option value="">Select state…</option>
+        {NIGERIAN_STATES.map((state) => (
+          <option key={state} value={state}>
+            {state}
+          </option>
+        ))}
+      </select>
+    );
+  } else if (field.key === 'lga') {
+    const options = getLGAsForState(values.state_of_origin ?? '');
+    control = (
+      <select
+        id={field.key}
+        className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm disabled:bg-slate-50 disabled:text-slate-400"
+        value={values.lga ?? ''}
+        disabled={!values.state_of_origin}
+        onChange={(event) => setValue('lga', event.target.value)}
+      >
+        <option value="">
+          {values.state_of_origin ? 'Select local government…' : 'Choose a state first'}
+        </option>
+        {options.map((lga) => (
+          <option key={lga} value={lga}>
+            {lga}
+          </option>
+        ))}
+      </select>
+    );
+  } else if (field.key === 'religion') {
+    control = (
+      <>
+        <Input {...common} list="religion-options" autoComplete="off" />
+        <datalist id="religion-options">
+          {RELIGIONS.map((religion) => (
+            <option key={religion} value={religion} />
+          ))}
+        </datalist>
+      </>
+    );
+  } else if (field.key === 'exam_centre') {
+    control = (
+      <select
+        id={field.key}
+        className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm"
+        value={values.exam_centre ?? ''}
+        onChange={(event) => setValue('exam_centre', event.target.value)}
+      >
+        <option value="">{centres.length ? 'Select a centre…' : 'No centres published yet'}</option>
+        {centres.map((centre) => (
+          <option key={centre.id} value={centre.name}>
+            {centre.name}
+            {centre.address ? ` — ${centre.address}` : ''}
+          </option>
+        ))}
+      </select>
+    );
+  } else if (field.type === 'select') {
+    control = (
+      <select
+        {...common}
+        className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm"
+      >
+        <option value="">Select…</option>
+        {field.options?.map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
+      </select>
+    );
+  } else if (field.type === 'textarea') {
+    control = (
+      <textarea
+        {...common}
+        rows={3}
+        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
+      />
+    );
+  } else {
+    control = <Input {...common} type={field.type ?? 'text'} />;
+  }
+
   return (
     <div key={field.key} className={field.span === 2 ? 'sm:col-span-2' : undefined}>
       <Field label={field.label} htmlFor={field.key} hint={field.hint}>
-        {field.type === 'select' ? (
-          <select
-            {...common}
-            className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm"
-          >
-            <option value="">Select…</option>
-            {field.options?.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
-        ) : field.type === 'textarea' ? (
-          <textarea
-            {...common}
-            rows={3}
-            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
-          />
-        ) : (
-          <Input {...common} type={field.type ?? 'text'} />
-        )}
+        {control}
       </Field>
     </div>
   );
 }
 
-function Group({ group, values, setValue }: {
+function Group({ group, values, setValue, centres }: {
   group: FieldGroup;
   values: Values;
   setValue: (key: string, value: string) => void;
+  centres: Centre[];
 }) {
   return (
     <Card className="space-y-5">
@@ -80,7 +168,7 @@ function Group({ group, values, setValue }: {
         )}
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        {group.fields.map((field) => renderField(field, values, setValue))}
+        {group.fields.map((field) => renderField(field, values, setValue, centres))}
       </div>
     </Card>
   );
@@ -116,6 +204,22 @@ export default function Apply() {
   const price = Number(session.data?.pin_price ?? 0);
 
   const admissionsOpen = Boolean(portal.data?.admissions_open) && session.data?.status === 'OPEN';
+
+  const centres = useQuery({
+    queryKey: ['exam-centres', session.data?.id],
+    enabled: Boolean(session.data?.id),
+    queryFn: async (): Promise<Centre[]> => {
+      const { data, error: queryError } = await supabase
+        .from('exam_centres')
+        .select('id, name, address')
+        .eq('session_id', session.data!.id)
+        .eq('is_active', true)
+        .order('name');
+      if (queryError) throw queryError;
+      return (data ?? []) as Centre[];
+    },
+  });
+
   const groups = useMemo(
     () => [PERSONAL_GROUPS, FAMILY_GROUPS, SCHOOL_GROUPS, DECLARATION_GROUPS],
     [],
@@ -221,7 +325,15 @@ export default function Apply() {
         return;
       }
 
-      const result = data as { application_no: string };
+      const result = data as { application_no: string; application_id: string };
+
+      // Fire-and-forget: email the applicant a copy of what they submitted.
+      supabase.functions
+        .invoke('send-application-copy', { body: { application_id: result.application_id } })
+        .catch(() => {
+          /* The application is saved; the copy can be resent from the admin side. */
+        });
+
       navigate(`/slip/${encodeURIComponent(result.application_no)}`, { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Submission failed.');
@@ -387,7 +499,13 @@ export default function Apply() {
             </div>
 
             {groups[step]?.map((group) => (
-              <Group key={group.title} group={group} values={values} setValue={setValue} />
+              <Group
+                key={group.title}
+                group={group}
+                values={values}
+                setValue={setValue}
+                centres={centres.data ?? []}
+              />
             ))}
 
             {step === 0 && (
