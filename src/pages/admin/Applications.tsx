@@ -165,6 +165,12 @@ export default function Applications() {
                           ))}
                         </select>
                         <Link
+                          to={`/admin/applications/${row.id}`}
+                          className="text-xs font-bold text-plum hover:underline"
+                        >
+                          View
+                        </Link>
+                        <Link
                           to={`/slip/${encodeURIComponent(row.application_no)}`}
                           className="text-xs font-bold text-plum hover:underline"
                         >

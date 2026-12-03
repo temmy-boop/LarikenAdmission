@@ -15,7 +15,7 @@ import {
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/auth/context';
 import { useProfile } from '@/auth/useProfile';
-import { ADMIN_ROLES, ROLE_LABELS, STAFF_ROLES } from '@/auth/role';
+import { ADMIN_ROLES, CANDIDATE_ROLES, ROLE_LABELS, STAFF_ROLES } from '@/auth/role';
 import { useSettings } from '@/hooks/usePortal';
 import { Badge, Spinner } from '@/components/ui';
 import { cn } from '@/lib/cn';
@@ -29,8 +29,8 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: null },
-  { to: '/progress', label: 'My application', icon: FileText, roles: null },
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: CANDIDATE_ROLES },
+  { to: '/progress', label: 'My application', icon: FileText, roles: ['APPLICANT'] },
   { to: '/admin', label: 'Overview', icon: ShieldCheck, roles: STAFF_ROLES },
   { to: '/admin/applications', label: 'Applications', icon: ClipboardList, roles: STAFF_ROLES },
   { to: '/admin/pins', label: 'PINs', icon: KeyRound, roles: ADMIN_ROLES },

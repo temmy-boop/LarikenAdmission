@@ -44,3 +44,6 @@ export const STAFF_ROLES: readonly UserRole[] = [
 ];
 
 export const ADMIN_ROLES: readonly UserRole[] = ['SUPER_ADMIN', 'ADMIN'];
+
+/** Roles that use the applicant/learner dashboard rather than the staff console. */
+export const CANDIDATE_ROLES: readonly UserRole[] = ['APPLICANT', 'STUDENT', 'PARENT'];

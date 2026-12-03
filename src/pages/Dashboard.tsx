@@ -1,6 +1,7 @@
+import { Navigate } from 'react-router-dom';
 import { ClipboardList, CreditCard, FileSearch, GraduationCap } from 'lucide-react';
 import { useProfile } from '@/auth/useProfile';
-import { ROLE_LABELS } from '@/auth/role';
+import { ROLE_LABELS, STAFF_ROLES } from '@/auth/role';
 import { useCurrentSession } from '@/hooks/usePortal';
 import { Alert, Badge, Card, Spinner } from '@/components/ui';
 
@@ -40,6 +41,11 @@ export default function Dashboard() {
   }
 
   const role = profile.data?.role;
+
+  // Staff belong in the console, not the applicant dashboard.
+  if (role && STAFF_ROLES.includes(role)) {
+    return <Navigate to="/admin" replace />;
+  }
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
