@@ -140,15 +140,19 @@ export default function Exam() {
 
   if (active) {
     return (
-      <div className="mx-auto max-w-3xl space-y-4 pb-24">
-        <div className="sticky top-16 z-10 flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+      <div className="mx-auto max-w-3xl space-y-4 pb-28">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-sm font-bold text-slate-900">{active.title}</p>
+            <h1 className="text-lg font-black text-slate-900">{active.title}</h1>
             <p className="text-xs text-slate-400">
               {active.subject ?? '—'} · {answered}/{active.questions.length} answered
             </p>
           </div>
-          <span className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-bold ${secondsLeft < 60 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-700'}`}>
+          <span
+            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-bold ${
+              secondsLeft < 60 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-700'
+            }`}
+          >
             <Clock className="h-4 w-4" /> {clock(secondsLeft)}
           </span>
         </div>
@@ -189,9 +193,25 @@ export default function Exam() {
           </Card>
         ))}
 
-        <Button className="w-full" onClick={() => submit.mutate()} loading={submit.isPending}>
-          <Send className="h-4 w-4" /> Submit examination
-        </Button>
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] backdrop-blur print:hidden">
+          <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
+            <div className="flex items-center gap-3">
+              <span
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-bold ${
+                  secondsLeft < 60 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-700'
+                }`}
+              >
+                <Clock className="h-4 w-4" /> {clock(secondsLeft)}
+              </span>
+              <span className="hidden text-xs text-slate-400 sm:inline">
+                {answered}/{active.questions.length} answered
+              </span>
+            </div>
+            <Button onClick={() => submit.mutate()} loading={submit.isPending}>
+              <Send className="h-4 w-4" /> Submit
+            </Button>
+          </div>
+        </div>
       </div>
     );
   }
