@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Save } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { Alert, Badge, Button, Card, Field, Input, Spinner } from '@/components/ui';
+import { Badge, Button, Card, Field, Input, Spinner } from '@/components/ui';
+import { Flash } from '@/components/ui/Flash';
 
 interface Plan {
   id: string;
@@ -73,7 +74,7 @@ export default function Plans() {
         </p>
       </div>
 
-      {message && <Alert tone={message.tone}>{message.text}</Alert>}
+      {message && <Flash message={message} onDone={() => setMessage(null)} />}
 
       <Card className="space-y-4">
         <h2 className="text-sm font-bold text-slate-900">Add a plan</h2>

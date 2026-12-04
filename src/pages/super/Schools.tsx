@@ -2,7 +2,8 @@ import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, Plus, Power, Save, Upload } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { Alert, Badge, Button, Card, Collapsible, Field, Input, Spinner } from '@/components/ui';
+import { Badge, Button, Card, Collapsible, Field, Input, Spinner } from '@/components/ui';
+import { Flash } from '@/components/ui/Flash';
 
 interface School {
   id: string;
@@ -209,7 +210,7 @@ export default function Schools() {
         </Button>
       </div>
 
-      {message && <Alert tone={message.tone}>{message.text}</Alert>}
+      {message && <Flash message={message} onDone={() => setMessage(null)} />}
 
       <div className="grid gap-4 sm:grid-cols-4">
         {[

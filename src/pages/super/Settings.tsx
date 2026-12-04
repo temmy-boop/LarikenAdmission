@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CreditCard, Save, ShieldCheck } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { Alert, Badge, Button, Card, Field, Input, PasswordInput, Spinner } from '@/components/ui';
+import { Badge, Button, Card, Field, Input, PasswordInput, Spinner } from '@/components/ui';
+import { Flash } from '@/components/ui/Flash';
 
 interface PaystackStatus {
   public_key: string;
@@ -89,7 +90,7 @@ export default function Settings() {
         </p>
       </div>
 
-      {message && <Alert tone={message.tone}>{message.text}</Alert>}
+      {message && <Flash message={message} onDone={() => setMessage(null)} />}
 
       <Card className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
