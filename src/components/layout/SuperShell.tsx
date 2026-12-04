@@ -1,5 +1,15 @@
+import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { Building2, Layers, LayoutDashboard, LogOut, Settings as SettingsIcon, ShieldCheck } from 'lucide-react';
+import {
+  Building2,
+  Layers,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Settings as SettingsIcon,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/auth/context';
 import { useProfile } from '@/auth/useProfile';
@@ -27,6 +37,7 @@ const NAV_GROUPS: { title?: string; items: { to: string; label: string; icon: ty
 /** The software owner's portal. Separate from any school's admin area. */
 export function SuperShell() {
   const navigate = useNavigate();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const { session } = useAuth();
   const profile = useProfile();
 
@@ -37,15 +48,39 @@ export function SuperShell() {
 
   return (
     <div className="flex min-h-screen bg-slate-50">
-      <aside className="hidden w-60 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
-        <div className="flex h-16 items-center gap-3 border-b border-slate-100 px-5">
-          <img src="/brand/crest.png" alt="" className="h-9 w-9 object-contain" />
-          <div className="min-w-0">
-            <p className="truncate text-sm font-bold text-plum">Lariken Admits</p>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-              Software owner
-            </p>
+      {sidebarOpen && (
+        <button
+          type="button"
+          aria-label="Close menu"
+          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 z-30 bg-slate-900/50 backdrop-blur-sm lg:hidden"
+        />
+      )}
+
+      <aside
+        className={cn(
+          'fixed inset-y-0 left-0 z-40 flex w-60 shrink-0 flex-col border-r border-slate-200 bg-white transition-transform lg:static lg:translate-x-0',
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full',
+        )}
+      >
+        <div className="flex h-16 items-center justify-between gap-3 border-b border-slate-100 px-5">
+          <div className="flex min-w-0 items-center gap-3">
+            <img src="/brand/crest.png" alt="" className="h-9 w-9 object-contain" />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold text-plum">Lariken Admits</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                Software owner
+              </p>
+            </div>
           </div>
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(false)}
+            className="rounded-md p-1 text-slate-400 hover:bg-slate-100 lg:hidden"
+            aria-label="Close menu"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
 
         <nav className="flex-1 space-y-4 overflow-y-auto p-3">
@@ -61,6 +96,7 @@ export function SuperShell() {
                   key={item.to}
                   to={item.to}
                   end={item.end}
+                  onClick={() => setSidebarOpen(false)}
                   className={({ isActive }) =>
                     cn(
                       'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
@@ -92,10 +128,20 @@ export function SuperShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 sm:px-6">
-          <Link to="/super" className="flex items-center gap-2 lg:hidden">
-            <img src="/brand/crest.png" alt="" className="h-7 w-7 object-contain" />
-            <span className="text-sm font-bold text-plum">Lariken Admits</span>
-          </Link>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+              aria-label="Open menu"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <Link to="/super" className="flex items-center gap-2 lg:hidden">
+              <img src="/brand/crest.png" alt="" className="h-7 w-7 object-contain" />
+              <span className="text-sm font-bold text-plum">Lariken Admits</span>
+            </Link>
+          </div>
 
           <div className="ml-auto flex items-center gap-3">
             <Badge tone="blue">Super Admin</Badge>

@@ -23,15 +23,19 @@ function Stat({
       className="block rounded-2xl focus-visible:ring-2 focus-visible:ring-plum/40"
       aria-label={`Open ${label}`}
     >
-      <Card className="cursor-pointer p-5 transition-all hover:-translate-y-0.5 hover:border-plum/30 hover:shadow-md">
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wide text-slate-400">{label}</p>
-            <p className="mt-2 text-3xl font-black tabular-nums text-slate-900">
+      <Card className="cursor-pointer p-4 transition-all hover:-translate-y-0.5 hover:border-plum/30 hover:shadow-md sm:p-5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="truncate text-[10px] font-bold uppercase tracking-wide text-slate-400 sm:text-xs">
+              {label}
+            </p>
+            <p className="mt-1 text-2xl font-black tabular-nums text-slate-900 sm:mt-2 sm:text-3xl">
               {value === undefined ? '—' : value}
             </p>
           </div>
-          <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${tone}`}>
+          <span
+            className={`hidden h-10 w-10 items-center justify-center rounded-xl sm:flex ${tone}`}
+          >
             <Icon className="h-5 w-5" />
           </span>
         </div>
@@ -81,7 +85,7 @@ export default function Admin() {
         </Alert>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Stat
           label="Applications"
           value={stats.data?.applications}

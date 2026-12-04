@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -13,6 +14,8 @@ import {
   BarChart3,
   MessageSquare,
   CreditCard,
+  Menu,
+  X,
   type LucideIcon,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
@@ -69,6 +72,7 @@ const NAV_GROUPS: { title?: string; items: NavItem[] }[] = [
 
 export function AppShell() {
   const navigate = useNavigate();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const { session } = useAuth();
   const profile = useProfile();
   const settings = useSettings();
@@ -84,15 +88,39 @@ export function AppShell() {
 
   return (
     <div className="flex min-h-screen bg-slate-50">
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
-        <div className="flex h-16 items-center gap-3 border-b border-slate-100 px-5">
-          <img src="/brand/crest.png" alt="Lariken crest" className="h-10 w-10 object-contain" />
-          <div className="min-w-0">
-            <p className="truncate text-sm font-bold text-plum">{schoolName}</p>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-              Admissions
-            </p>
+      {sidebarOpen && (
+        <button
+          type="button"
+          aria-label="Close menu"
+          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 z-30 bg-slate-900/50 backdrop-blur-sm lg:hidden"
+        />
+      )}
+
+      <aside
+        className={cn(
+          'fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-slate-200 bg-white transition-transform lg:static lg:translate-x-0',
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full',
+        )}
+      >
+        <div className="flex h-16 items-center justify-between gap-3 border-b border-slate-100 px-5">
+          <div className="flex min-w-0 items-center gap-3">
+            <img src="/brand/crest.png" alt="Lariken crest" className="h-10 w-10 object-contain" />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold text-plum">{schoolName}</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                Admissions
+              </p>
+            </div>
           </div>
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(false)}
+            className="rounded-md p-1 text-slate-400 hover:bg-slate-100 lg:hidden"
+            aria-label="Close menu"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
 
         <nav className="flex-1 space-y-4 overflow-y-auto p-3">
@@ -113,6 +141,7 @@ export function AppShell() {
                   <NavLink
                     key={item.to}
                     to={item.to}
+                    onClick={() => setSidebarOpen(false)}
                     className={({ isActive }) =>
                       cn(
                         'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
@@ -144,11 +173,20 @@ export function AppShell() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 sm:px-6">
-          <Link to="/dashboard" className="flex items-center gap-2 lg:hidden">
-            <img src="/brand/crest.png" alt="Lariken crest" className="h-7 w-7 object-contain" />
-            <span className="text-sm font-bold text-plum">{schoolName}</span>
-          </Link>
+        <header className="flex h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 sm:px-6">          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+              aria-label="Open menu"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <Link to="/dashboard" className="flex items-center gap-2 lg:hidden">
+              <img src="/brand/crest.png" alt="" className="h-7 w-7 object-contain" />
+              <span className="text-sm font-bold text-plum">{schoolName}</span>
+            </Link>
+          </div>
 
           <div className="ml-auto flex items-center gap-3">
             {role && <Badge tone="blue">{ROLE_LABELS[role]}</Badge>}
