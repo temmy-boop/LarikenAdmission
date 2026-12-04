@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { Alert, Badge, Card, Input, Spinner } from '@/components/ui';
+import { Alert, Badge, Button, Card, Input, Spinner } from '@/components/ui';
 
 interface Row {
   id: string;
@@ -31,8 +32,11 @@ const tone: Record<string, 'slate' | 'green' | 'amber' | 'blue'> = {
 
 export default function Applications() {
   const queryClient = useQueryClient();
+  const [params] = useSearchParams();
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('all');
+  const [status, setStatus] = useState(params.get('status') ?? 'all');
+  const [page, setPage] = useState(1);
+  const perPage = 15;
   const [error, setError] = useState<string | null>(null);
 
   const apps = useQuery({
@@ -78,6 +82,13 @@ export default function Applications() {
       return matchesStatus && matchesTerm;
     });
   }, [apps.data, search, status]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, status]);
+
+  const pageCount = Math.max(1, Math.ceil(filtered.length / perPage));
+  const visible = filtered.slice((page - 1) * perPage, page * perPage);
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
@@ -135,7 +146,7 @@ export default function Applications() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filtered.map((row) => (
+                {visible.map((row) => (
                   <tr key={row.id}>
                     <td className="px-4 py-3">
                       <p className="font-semibold text-slate-900">
@@ -185,6 +196,32 @@ export default function Applications() {
           </div>
         )}
       </Card>
+
+      {pageCount > 1 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-slate-500">
+          <span>
+            Page {page} of {pageCount} · {filtered.length} applications
+          </span>
+          <div className="flex gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={page === 1}
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+            >
+              Previous
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={page === pageCount}
+              onClick={() => setPage((current) => Math.min(pageCount, current + 1))}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -5,7 +5,7 @@ import type {
   ReactNode,
   HTMLAttributes,
 } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
+import { ChevronDown, Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
 /* ── Spinner ───────────────────────────────────────────────────── */
@@ -189,8 +189,41 @@ export function Alert({
   );
 }
 
-export function Badge({
+export function Collapsible({
+  title,
+  subtitle,
+  defaultOpen = false,
   children,
+}: {
+  title: string;
+  subtitle?: string;
+  defaultOpen?: boolean;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+
+  return (
+    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-3 px-6 py-4 text-left hover:bg-slate-50"
+      >
+        <div>
+          <p className="text-sm font-bold text-slate-900">{title}</p>
+          {subtitle && <p className="text-xs text-slate-400">{subtitle}</p>}
+        </div>
+        <ChevronDown
+          className={cn('h-4 w-4 shrink-0 text-slate-400 transition-transform', open && 'rotate-180')}
+        />
+      </button>
+      {open && <div className="border-t border-slate-100 px-6 py-5">{children}</div>}
+    </div>
+  );
+}
+
+export function Badge({  children,
   tone = 'slate',
 }: {
   children: ReactNode;

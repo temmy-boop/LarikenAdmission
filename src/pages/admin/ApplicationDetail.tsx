@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CheckCircle2, GraduationCap } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { Alert, Badge, Button, Card, Spinner } from '@/components/ui';
+import { Alert, Badge, Button, Card, Collapsible, Spinner } from '@/components/ui';
 
 type App = Record<string, unknown> & {
   id: string;
@@ -225,9 +225,8 @@ export default function ApplicationDetail() {
         )}
       </Card>
 
-      {SECTIONS.map((section) => (
-        <Card key={section.title} className="space-y-3">
-          <h2 className="text-sm font-bold text-slate-900">{section.title}</h2>
+      {SECTIONS.map((section, index) => (
+        <Collapsible key={section.title} title={section.title} defaultOpen={index === 0}>
           <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
             {section.fields.map(([key, label]) => (
               <div key={key} className="flex justify-between gap-3 border-b border-slate-50 pb-1.5">
@@ -236,7 +235,7 @@ export default function ApplicationDetail() {
               </div>
             ))}
           </dl>
-        </Card>
+        </Collapsible>
       ))}
     </div>
   );

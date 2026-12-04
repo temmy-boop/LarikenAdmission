@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, Lock, Unlock } from 'lucide-react';
+import { Lock, Unlock } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { Alert, Badge, Button, Card, Field, Input, Spinner } from '@/components/ui';
+import { Alert, Button, Collapsible, Field, Input, Spinner } from '@/components/ui';
 import type { AdmissionSession } from '@/types/database';
 
 export default function Sessions() {
@@ -109,71 +109,72 @@ export default function Sessions() {
       {sessions.data?.map((item) => {
         const isCurrent = portal.data?.current_session_id === item.id;
         return (
-          <Card key={item.id} className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <CalendarDays className="h-5 w-5 text-plum" />
-                <div>
-                  <p className="text-base font-bold text-slate-900">{item.name}</p>
-                  <p className="text-xs text-slate-400">
-                    {isCurrent ? 'Current session' : 'Not current'}
-                  </p>
-                </div>
-                <Badge tone={isCurrent ? 'green' : 'slate'}>{item.status}</Badge>
-              </div>
+          <Collapsible
+            key={item.id}
+            title={item.name}
+            subtitle={`${item.status}${isCurrent ? ' · current session' : ''}${
+              item.exam_date ? ` · exam ${item.exam_date}` : ''
+            }`}
+            defaultOpen={isCurrent}
+          >
+            <div className="space-y-4">
               {!isCurrent && (
-                <Button variant="secondary" size="sm" onClick={() => setCurrent.mutate(item.id)}>
-                  Make current
-                </Button>
+                <div className="flex justify-end">
+                  <Button variant="secondary" size="sm" onClick={() => setCurrent.mutate(item.id)}>
+                    Make current
+                  </Button>
+                </div>
               )}
+
+              <div className="grid gap-4 sm:grid-cols-4">
+                <Field label="Status" htmlFor={`status-${item.id}`}>
+                  <select
+                    id={`status-${item.id}`}
+                    className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm"
+                    value={item.status}
+                    onChange={(event) =>
+                      update(item.id, { status: event.target.value as AdmissionSession['status'] })
+                    }
+                  >
+                    {['DRAFT', 'OPEN', 'CLOSED', 'LOCKED'].map((status) => (
+                      <option key={status} value={status}>
+                        {status}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+
+                <Field label="PIN price (₦)" htmlFor={`pin-${item.id}`}>
+                  <Input
+                    id={`pin-${item.id}`}
+                    type="number"
+                    defaultValue={item.pin_price}
+                    onBlur={(event) => update(item.id, { pin_price: Number(event.target.value) })}
+                  />
+                </Field>
+
+                <Field label="Application fee (₦)" htmlFor={`fee-${item.id}`}>
+                  <Input
+                    id={`fee-${item.id}`}
+                    type="number"
+                    defaultValue={item.application_fee}
+                    onBlur={(event) =>
+                      update(item.id, { application_fee: Number(event.target.value) })
+                    }
+                  />
+                </Field>
+
+                <Field label="Exam date" htmlFor={`exam-${item.id}`}>
+                  <Input
+                    id={`exam-${item.id}`}
+                    type="date"
+                    defaultValue={item.exam_date ?? ''}
+                    onBlur={(event) => update(item.id, { exam_date: event.target.value || null })}
+                  />
+                </Field>
+              </div>
             </div>
-
-            <div className="grid gap-4 sm:grid-cols-4">
-              <Field label="Status" htmlFor={`status-${item.id}`}>
-                <select
-                  id={`status-${item.id}`}
-                  className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm"
-                  value={item.status}
-                  onChange={(event) =>
-                    update(item.id, { status: event.target.value as AdmissionSession['status'] })
-                  }
-                >
-                  {['DRAFT', 'OPEN', 'CLOSED', 'LOCKED'].map((status) => (
-                    <option key={status} value={status}>
-                      {status}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-
-              <Field label="PIN price (₦)" htmlFor={`pin-${item.id}`}>
-                <Input
-                  id={`pin-${item.id}`}
-                  type="number"
-                  defaultValue={item.pin_price}
-                  onBlur={(event) => update(item.id, { pin_price: Number(event.target.value) })}
-                />
-              </Field>
-
-              <Field label="Application fee (₦)" htmlFor={`fee-${item.id}`}>
-                <Input
-                  id={`fee-${item.id}`}
-                  type="number"
-                  defaultValue={item.application_fee}
-                  onBlur={(event) => update(item.id, { application_fee: Number(event.target.value) })}
-                />
-              </Field>
-
-              <Field label="Exam date" htmlFor={`exam-${item.id}`}>
-                <Input
-                  id={`exam-${item.id}`}
-                  type="date"
-                  defaultValue={item.exam_date ?? ''}
-                  onBlur={(event) => update(item.id, { exam_date: event.target.value || null })}
-                />
-              </Field>
-            </div>
-          </Card>
+          </Collapsible>
         );
       })}
     </div>

@@ -34,6 +34,8 @@ export default function Exams() {
   const sessionId = session.data?.id;
 
   const [edits, setEdits] = useState<Record<string, Record<string, string>>>({});
+  const [page, setPage] = useState(1);
+  const perPage = 20;
   const [cutoff, setCutoff] = useState<string>('');
   const [subjectMins, setSubjectMins] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
@@ -95,8 +97,7 @@ export default function Exams() {
     },
   });
 
-  const scoreMap = useMemo(() => {
-    const map: Record<string, Record<string, number>> = {};
+  const scoreMap = useMemo(() => {    const map: Record<string, Record<string, number>> = {};
     for (const row of scores.data ?? []) {
       const entry = map[row.application_id] ?? {};
       entry[row.subject_id] = Number(row.score);
@@ -244,6 +245,10 @@ export default function Exams() {
     );
   }
 
+  const allCandidates = candidates.data ?? [];
+  const pageCount = Math.max(1, Math.ceil(allCandidates.length / perPage));
+  const visibleCandidates = allCandidates.slice((page - 1) * perPage, page * perPage);
+
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <div>
@@ -353,7 +358,7 @@ export default function Exams() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {(candidates.data ?? []).map((candidate) => (
+                {visibleCandidates.map((candidate) => (
                   <tr key={candidate.id}>
                     <td className="px-4 py-3">
                       <p className="font-semibold text-slate-900">
@@ -403,6 +408,32 @@ export default function Exams() {
           </div>
         )}
       </Card>
+
+      {pageCount > 1 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-slate-500">
+          <span>
+            Page {page} of {pageCount} · {allCandidates.length} candidates
+          </span>
+          <div className="flex gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={page === 1}
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+            >
+              Previous
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={page === pageCount}
+              onClick={() => setPage((current) => Math.min(pageCount, current + 1))}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
