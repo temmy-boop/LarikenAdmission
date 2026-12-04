@@ -4,6 +4,7 @@ import { ArrowLeft, GraduationCap, Mail, User } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { env } from '@/lib/env';
 import { Alert, Button, Field, Input, PasswordInput } from '@/components/ui';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { cn } from '@/lib/cn';
 
 type Mode = 'code' | 'password' | 'reset';
@@ -160,7 +161,7 @@ export default function Login() {
   return (
     <div className="flex min-h-screen flex-col bg-slate-50">
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex h-16 max-w-5xl items-center px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
           <Link
             to="/"
             className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-plum"
@@ -168,6 +169,7 @@ export default function Login() {
             <ArrowLeft className="h-4 w-4" />
             Back to portal
           </Link>
+          <ThemeToggle />
         </div>
       </header>
 

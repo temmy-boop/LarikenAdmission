@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, GraduationCap, LockKeyhole } from 'lucide-react';
 import { Badge, Card } from '@/components/ui';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useCurrentSession, useSettings } from '@/hooks/usePortal';
 
 function formatNaira(value: number): string {
@@ -33,13 +34,15 @@ export default function Landing() {
               </p>
             </div>
           </div>
-          <Link
-            to="/login"
-            className="text-sm font-semibold text-plum hover:underline"
-          >
-            Staff sign in
-          </Link>
-        </div>
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
+            <Link
+              to="/login"
+              className="text-sm font-semibold text-plum hover:underline"
+            >
+              Staff sign in
+            </Link>
+          </div>        </div>
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:py-20">

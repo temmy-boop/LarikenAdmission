@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { GraduationCap, Search } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { Alert, Button, Card, Field, Input } from '@/components/ui';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 
 interface Result {
   name: string;
@@ -57,10 +58,12 @@ export default function Results() {
             </span>
             <span className="text-sm font-bold text-plum">Lariken International College</span>
           </Link>
-          <Link to="/" className="text-sm font-semibold text-slate-500 hover:text-plum">
-            Home
-          </Link>
-        </div>
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
+            <Link to="/" className="text-sm font-semibold text-slate-500 hover:text-plum">
+              Home
+            </Link>
+          </div>        </div>
       </header>
 
       <main className="mx-auto max-w-3xl px-4 py-10">

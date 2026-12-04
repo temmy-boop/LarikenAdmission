@@ -21,6 +21,7 @@ import { useProfile } from '@/auth/useProfile';
 import { ADMIN_ROLES, CANDIDATE_ROLES, ROLE_LABELS, STAFF_ROLES } from '@/auth/role';
 import { useSettings } from '@/hooks/usePortal';
 import { Badge, Spinner } from '@/components/ui';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { cn } from '@/lib/cn';
 import type { UserRole } from '@/types/database';
 
@@ -119,6 +120,7 @@ export function AppShell() {
 
           <div className="ml-auto flex items-center gap-3">
             {role && <Badge tone="blue">{ROLE_LABELS[role]}</Badge>}
+            <ThemeToggle />
             <div className="text-right">
               <p className="max-w-[180px] truncate text-sm font-semibold text-slate-800">
                 {displayName}

@@ -9,6 +9,7 @@ import { useProfile } from '@/auth/useProfile';
 import { STAFF_ROLES } from '@/auth/role';
 import { useCurrentSession, useSettings } from '@/hooks/usePortal';
 import { Alert, Badge, Button, Card, Field, Input } from '@/components/ui';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useQuery } from '@tanstack/react-query';
 import { cn } from '@/lib/cn';
 import { NIGERIAN_STATES, getLGAsForState } from '@/utils/nigerianLocations';
@@ -417,10 +418,12 @@ export default function Apply() {
               {session.data?.name} application
             </p>
           </div>
-          <Link to="/dashboard" className="text-sm font-semibold text-slate-500 hover:text-plum">
-            Exit
-          </Link>
-        </div>
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
+            <Link to="/dashboard" className="text-sm font-semibold text-slate-500 hover:text-plum">
+              Exit
+            </Link>
+          </div>        </div>
       </header>
 
       <main className="mx-auto max-w-4xl px-4 py-8">
