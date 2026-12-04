@@ -1,6 +1,5 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
-  GraduationCap,
   LayoutDashboard,
   LogOut,
   ShieldCheck,
@@ -66,9 +65,7 @@ export function AppShell() {
     <div className="flex min-h-screen bg-slate-50">
       <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
         <div className="flex h-16 items-center gap-3 border-b border-slate-100 px-5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-plum text-white">
-            <GraduationCap className="h-5 w-5" />
-          </span>
+          <img src="/brand/crest.png" alt="Lariken crest" className="h-10 w-10 object-contain" />
           <div className="min-w-0">
             <p className="truncate text-sm font-bold text-plum">{schoolName}</p>
             <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
@@ -114,7 +111,7 @@ export function AppShell() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 sm:px-6">
           <Link to="/dashboard" className="flex items-center gap-2 lg:hidden">
-            <GraduationCap className="h-5 w-5 text-plum" />
+            <img src="/brand/crest.png" alt="Lariken crest" className="h-7 w-7 object-contain" />
             <span className="text-sm font-bold text-plum">{schoolName}</span>
           </Link>
 

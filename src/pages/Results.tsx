@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { GraduationCap, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { Alert, Button, Card, Field, Input } from '@/components/ui';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
@@ -53,9 +53,7 @@ export default function Results() {
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-4">
           <Link to="/" className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-plum text-white">
-              <GraduationCap className="h-5 w-5" />
-            </span>
+            <img src="/brand/crest.png" alt="Lariken crest" className="h-10 w-10 object-contain" />
             <span className="text-sm font-bold text-plum">Lariken International College</span>
           </Link>
           <div className="flex items-center gap-3">
