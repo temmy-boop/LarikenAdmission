@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
-import { Alert, Badge, Card, Spinner } from '@/components/ui';
+import { Alert, Badge, Button, Card, Spinner } from '@/components/ui';
 
 interface LogRow {
   id: string;
@@ -20,6 +21,9 @@ const tone: Record<string, 'green' | 'amber' | 'slate'> = {
 };
 
 export default function Notifications() {
+  const [page, setPage] = useState(1);
+  const perPage = 20;
+
   const logs = useQuery({
     queryKey: ['admin', 'message-log'],
     queryFn: async (): Promise<LogRow[]> => {
@@ -32,6 +36,10 @@ export default function Notifications() {
       return (data ?? []) as LogRow[];
     },
   });
+
+  const all = logs.data ?? [];
+  const pageCount = Math.max(1, Math.ceil(all.length / perPage));
+  const visible = all.slice((page - 1) * perPage, page * perPage);
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -64,7 +72,7 @@ export default function Notifications() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {(logs.data ?? []).map((row) => (
+                {visible.map((row) => (
                   <tr key={row.id}>
                     <td className="whitespace-nowrap px-4 py-3 text-slate-500">
                       {new Date(row.created_at).toLocaleString()}
@@ -83,6 +91,32 @@ export default function Notifications() {
           </div>
         )}
       </Card>
+
+      {pageCount > 1 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-slate-500">
+          <span>
+            Page {page} of {pageCount} · {all.length} notifications
+          </span>
+          <div className="flex gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={page === 1}
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+            >
+              Previous
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={page === pageCount}
+              onClick={() => setPage((current) => Math.min(pageCount, current + 1))}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
