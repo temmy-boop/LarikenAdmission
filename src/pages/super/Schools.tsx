@@ -17,6 +17,8 @@ interface School {
   plan_id: string | null;
   subscription_expires_at: string | null;
   paystack_public_key: string | null;
+  paystack_test_public_key: string | null;
+  paystack_mode: string;
 }
 
 interface Plan {
@@ -51,7 +53,7 @@ export default function Schools() {
       const { data, error } = await supabase
         .from('schools')
         .select(
-          'id, slug, name, tagline, email, phone, address, logo_url, status, plan_id, subscription_expires_at, paystack_public_key',
+          'id, slug, name, tagline, email, phone, address, logo_url, status, plan_id, subscription_expires_at, paystack_public_key, paystack_test_public_key, paystack_mode',
         )
         .order('created_at');
       if (error) throw error;
@@ -115,11 +117,21 @@ export default function Schools() {
   });
 
   const saveKeys = useMutation({
-    mutationFn: async ({ id, pub, secret }: { id: string; pub: string; secret: string }) => {
-      const { error } = await supabase.rpc('super_set_school_keys', {
-        p_school: id,
-        p_public: pub,
-        p_secret: secret,
+    mutationFn: async (args: {
+      id: string;
+      mode: string;
+      livePub: string;
+      liveSecret: string;
+      testPub: string;
+      testSecret: string;
+    }) => {
+      const { error } = await supabase.rpc('super_set_school_paystack', {
+        p_school: args.id,
+        p_mode: args.mode,
+        p_live_public: args.livePub,
+        p_live_secret: args.liveSecret,
+        p_test_public: args.testPub,
+        p_test_secret: args.testSecret,
       });
       if (error) throw error;
     },
@@ -380,25 +392,95 @@ function SchoolKeys({
   saving,
 }: {
   school: School;
-  onSave: (args: { id: string; pub: string; secret: string }) => void;
+  onSave: (args: {
+    id: string;
+    mode: string;
+    livePub: string;
+    liveSecret: string;
+    testPub: string;
+    testSecret: string;
+  }) => void;
   saving: boolean;
 }) {
-  const [pub, setPub] = useState(school.paystack_public_key ?? '');
-  const [secret, setSecret] = useState('');
+  const [mode, setMode] = useState(school.paystack_mode ?? 'test');
+  const [livePub, setLivePub] = useState(school.paystack_public_key ?? '');
+  const [liveSecret, setLiveSecret] = useState('');
+  const [testPub, setTestPub] = useState(school.paystack_test_public_key ?? '');
+  const [testSecret, setTestSecret] = useState('');
 
   return (
-    <div className="grid gap-4 rounded-lg bg-slate-50 p-4 sm:grid-cols-2">
-      <Field label="School Paystack public key" htmlFor={`pub-${school.id}`}>
-        <Input id={`pub-${school.id}`} value={pub} placeholder="pk_live_…" onChange={(e) => setPub(e.target.value)} />
-      </Field>
-      <Field label="School Paystack secret key" htmlFor={`sec-${school.id}`} hint="Leave blank to keep the current secret.">
-        <Input id={`sec-${school.id}`} type="password" value={secret} placeholder="sk_live_…" onChange={(e) => setSecret(e.target.value)} />
-      </Field>
-      <div className="sm:col-span-2">
-        <Button size="sm" variant="secondary" loading={saving} onClick={() => onSave({ id: school.id, pub, secret })}>
-          <Save className="h-3.5 w-3.5" /> Save school keys
-        </Button>
+    <div className="space-y-4 rounded-lg bg-slate-50 p-4">
+      <div className="grid gap-4 sm:grid-cols-[180px_1fr] sm:items-end">
+        <Field label="Paystack mode" htmlFor={`mode-${school.id}`}>
+          <select
+            id={`mode-${school.id}`}
+            className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm"
+            value={mode}
+            onChange={(event) => setMode(event.target.value)}
+          >
+            <option value="test">Test keys</option>
+            <option value="live">Live keys</option>
+          </select>
+        </Field>
+        <p className="text-xs leading-relaxed text-slate-500">
+          Test mode is for rehearsals. Switch to live when the school starts collecting real
+          payments. Blank fields keep the existing values.
+        </p>
       </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Test public key" htmlFor={`tpub-${school.id}`}>
+          <Input
+            id={`tpub-${school.id}`}
+            value={testPub}
+            placeholder="pk_test_…"
+            onChange={(event) => setTestPub(event.target.value)}
+          />
+        </Field>
+        <Field label="Test secret key" htmlFor={`tsec-${school.id}`}>
+          <Input
+            id={`tsec-${school.id}`}
+            type="password"
+            value={testSecret}
+            placeholder="sk_test_…"
+            onChange={(event) => setTestSecret(event.target.value)}
+          />
+        </Field>
+        <Field label="Live public key" htmlFor={`lpub-${school.id}`}>
+          <Input
+            id={`lpub-${school.id}`}
+            value={livePub}
+            placeholder="pk_live_…"
+            onChange={(event) => setLivePub(event.target.value)}
+          />
+        </Field>
+        <Field label="Live secret key" htmlFor={`lsec-${school.id}`}>
+          <Input
+            id={`lsec-${school.id}`}
+            type="password"
+            value={liveSecret}
+            placeholder="sk_live_…"
+            onChange={(event) => setLiveSecret(event.target.value)}
+          />
+        </Field>
+      </div>
+
+      <Button
+        size="sm"
+        loading={saving}
+        onClick={() =>
+          onSave({
+            id: school.id,
+            mode,
+            livePub,
+            liveSecret,
+            testPub,
+            testSecret,
+          })
+        }
+      >
+        <Save className="h-3.5 w-3.5" /> Save keys
+      </Button>
     </div>
   );
 }

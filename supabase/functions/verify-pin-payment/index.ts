@@ -93,7 +93,13 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     const secret = String(
-      school.paystack_secret_key || platform?.paystack_secret_key || PAYSTACK_SECRET || '',
+      school.paystack_mode === 'live'
+        ? school.paystack_secret_key || platform?.paystack_secret_key || PAYSTACK_SECRET || ''
+        : school.paystack_test_secret_key ||
+          school.paystack_secret_key ||
+          platform?.paystack_secret_key ||
+          PAYSTACK_SECRET ||
+          '',
     ).trim();
     if (!secret) return json({ error: 'Payment is not configured.' }, 500);
 

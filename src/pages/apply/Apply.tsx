@@ -182,8 +182,8 @@ export default function Apply() {
   const profile = useProfile();
   const { portal, session } = useCurrentSession();
   const settings = useSettings();
-  const paystack = usePaystackPublicKey();
   const [search] = useSearchParams();
+  const paystack = usePaystackPublicKey(search.get('school'));
   const context = useSchoolContext(search.get('school'));
 
   const [step, setStep] = useState(0);
