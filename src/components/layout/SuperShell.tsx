@@ -7,11 +7,21 @@ import { Badge } from '@/components/ui';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { cn } from '@/lib/cn';
 
-const NAV = [
-  { to: '/super', label: 'Overview', icon: LayoutDashboard, end: true },
-  { to: '/super/schools', label: 'Schools', icon: Building2, end: false },
-  { to: '/super/plans', label: 'Plans', icon: Layers, end: false },
-  { to: '/super/settings', label: 'Settings', icon: SettingsIcon, end: false },
+const NAV_GROUPS: { title?: string; items: { to: string; label: string; icon: typeof LayoutDashboard; end: boolean }[] }[] = [
+  {
+    items: [{ to: '/super', label: 'Overview', icon: LayoutDashboard, end: true }],
+  },
+  {
+    title: 'Management',
+    items: [
+      { to: '/super/schools', label: 'Schools', icon: Building2, end: false },
+      { to: '/super/plans', label: 'Plans', icon: Layers, end: false },
+    ],
+  },
+  {
+    title: 'System',
+    items: [{ to: '/super/settings', label: 'Settings', icon: SettingsIcon, end: false }],
+  },
 ];
 
 /** The software owner's portal. Separate from any school's admin area. */
@@ -38,24 +48,33 @@ export function SuperShell() {
           </div>
         </div>
 
-        <nav className="flex-1 space-y-1 p-3">
-          {NAV.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) =>
-                cn(
-                  'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                  isActive
-                    ? 'bg-plum/10 text-plum'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
-                )
-              }
-            >
-              <item.icon className="h-4 w-4" />
-              {item.label}
-            </NavLink>
+        <nav className="flex-1 space-y-4 overflow-y-auto p-3">
+          {NAV_GROUPS.map((group, index) => (
+            <div key={group.title ?? `group-${index}`} className="space-y-1">
+              {group.title && (
+                <p className="px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
+                  {group.title}
+                </p>
+              )}
+              {group.items.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  className={({ isActive }) =>
+                    cn(
+                      'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                      isActive
+                        ? 'bg-plum/10 text-plum'
+                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+                    )
+                  }
+                >
+                  <item.icon className="h-4 w-4" />
+                  {item.label}
+                </NavLink>
+              ))}
+            </div>
           ))}
         </nav>
 

@@ -32,20 +32,39 @@ interface NavItem {
   roles: readonly UserRole[] | null;
 }
 
-const NAV_ITEMS: NavItem[] = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: CANDIDATE_ROLES },
-  { to: '/progress', label: 'My application', icon: FileText, roles: ['APPLICANT'] },
-  { to: '/admin', label: 'Admin', icon: ShieldCheck, roles: STAFF_ROLES },
-  { to: '/admin/applications', label: 'Applications', icon: ClipboardList, roles: STAFF_ROLES },
-  { to: '/admin/exams', label: 'Examinations', icon: ClipboardCheck, roles: STAFF_ROLES },
-  { to: '/admin/sittings', label: 'Sittings', icon: CalendarDays, roles: STAFF_ROLES },
-  { to: '/admin/reports', label: 'Reports', icon: BarChart3, roles: STAFF_ROLES },
-  { to: '/admin/notifications', label: 'Notifications', icon: MessageSquare, roles: STAFF_ROLES },
-  { to: '/admin/subscription', label: 'Subscription', icon: CreditCard, roles: STAFF_ROLES },
-  { to: '/admin/pins', label: 'PINs', icon: KeyRound, roles: ADMIN_ROLES },
-  { to: '/admin/centres', label: 'Exam centres', icon: MapPin, roles: STAFF_ROLES },
-  { to: '/admin/sessions', label: 'Sessions', icon: CalendarDays, roles: ADMIN_ROLES },
-  { to: '/admin/audit', label: 'Audit log', icon: History, roles: ADMIN_ROLES },
+const NAV_GROUPS: { title?: string; items: NavItem[] }[] = [
+  {
+    items: [
+      { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: CANDIDATE_ROLES },
+      { to: '/progress', label: 'My application', icon: FileText, roles: ['APPLICANT'] },
+      { to: '/admin', label: 'Admin', icon: ShieldCheck, roles: STAFF_ROLES },
+    ],
+  },
+  {
+    title: 'Admissions',
+    items: [
+      { to: '/admin/applications', label: 'Applications', icon: ClipboardList, roles: STAFF_ROLES },
+      { to: '/admin/pins', label: 'PINs', icon: KeyRound, roles: ADMIN_ROLES },
+      { to: '/admin/sessions', label: 'Sessions', icon: CalendarDays, roles: ADMIN_ROLES },
+      { to: '/admin/centres', label: 'Exam centres', icon: MapPin, roles: STAFF_ROLES },
+    ],
+  },
+  {
+    title: 'Examinations',
+    items: [
+      { to: '/admin/exams', label: 'Examinations', icon: ClipboardCheck, roles: STAFF_ROLES },
+      { to: '/admin/sittings', label: 'Sittings', icon: CalendarDays, roles: STAFF_ROLES },
+      { to: '/admin/reports', label: 'Reports', icon: BarChart3, roles: STAFF_ROLES },
+    ],
+  },
+  {
+    title: 'Account',
+    items: [
+      { to: '/admin/subscription', label: 'Subscription', icon: CreditCard, roles: STAFF_ROLES },
+      { to: '/admin/notifications', label: 'Notifications', icon: MessageSquare, roles: STAFF_ROLES },
+      { to: '/admin/audit', label: 'Audit log', icon: History, roles: ADMIN_ROLES },
+    ],
+  },
 ];
 
 export function AppShell() {
@@ -76,26 +95,40 @@ export function AppShell() {
           </div>
         </div>
 
-        <nav className="flex-1 space-y-1 p-3">
-          {NAV_ITEMS.filter((item) => !item.roles || (role && item.roles.includes(role))).map(
-            (item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) =>
-                  cn(
-                    'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                    isActive
-                      ? 'bg-plum/10 text-plum'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
-                  )
-                }
-              >
-                <item.icon className="h-4 w-4" />
-                {item.label}
-              </NavLink>
-            ),
-          )}
+        <nav className="flex-1 space-y-4 overflow-y-auto p-3">
+          {NAV_GROUPS.map((group, index) => {
+            const items = group.items.filter(
+              (item) => !item.roles || (role && item.roles.includes(role)),
+            );
+            if (items.length === 0) return null;
+
+            return (
+              <div key={group.title ?? `group-${index}`} className="space-y-1">
+                {group.title && (
+                  <p className="px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
+                    {group.title}
+                  </p>
+                )}
+                {items.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    className={({ isActive }) =>
+                      cn(
+                        'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                        isActive
+                          ? 'bg-plum/10 text-plum'
+                          : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+                      )
+                    }
+                  >
+                    <item.icon className="h-4 w-4" />
+                    {item.label}
+                  </NavLink>
+                ))}
+              </div>
+            );
+          })}
         </nav>
 
         <div className="border-t border-slate-100 p-3">
