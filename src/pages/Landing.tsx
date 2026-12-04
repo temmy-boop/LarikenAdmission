@@ -136,8 +136,8 @@ export default function Landing() {
 
       <footer className="border-t border-slate-200 bg-white">
         <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-          <div className="flex flex-col gap-6 sm:flex-row sm:justify-between">
-            <div className="flex items-start gap-3">
+          <div className="flex flex-col items-center gap-6 text-center sm:flex-row sm:items-start sm:justify-between sm:text-left">
+            <div className="flex flex-col items-center gap-2 text-center sm:flex-row sm:items-start sm:text-left">
               <img src={logoUrl} alt="" className="h-9 w-9 shrink-0 object-contain" />
               <div className="min-w-0">
                 <p className="text-sm font-bold text-plum">{schoolName}</p>
@@ -145,17 +145,17 @@ export default function Landing() {
               </div>
             </div>
 
-            <div className="grid gap-5 text-xs text-slate-500 sm:grid-cols-2 sm:gap-10">
-              <div>
+            <div className="grid w-full gap-5 text-xs text-slate-500 sm:w-auto sm:grid-cols-2 sm:gap-10 sm:text-left">
+              <div className="mx-auto max-w-xs sm:mx-0">
                 <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
                   Visit
                 </p>
-                <p className="mt-1 max-w-[220px] leading-relaxed">
+                <p className="mt-1 leading-relaxed">
                   {school?.address ??
                     'Harmony Gold Estate, Opp. Olonde Estate, Ologuneru, Ibadan, Oyo State.'}
                 </p>
               </div>
-              <div>
+              <div className="mx-auto max-w-xs sm:mx-0">
                 <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
                   Contact
                 </p>
