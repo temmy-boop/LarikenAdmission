@@ -106,34 +106,93 @@ export default function Plans() {
           </thead>
           <tbody className="divide-y divide-slate-100">
             {(plans.data ?? []).map((plan) => (
-              <tr key={plan.id}>
-                <td className="px-4 py-3 font-semibold text-slate-900">{plan.name}</td>
-                <td className="px-4 py-3 tabular-nums text-slate-700">
-                  ₦{Number(plan.price).toLocaleString()}
-                </td>
-                <td className="px-4 py-3 text-slate-600">{plan.duration_days} days</td>
-                <td className="px-4 py-3">
-                  <Badge tone={plan.is_active ? 'green' : 'slate'}>
-                    {plan.is_active ? 'ACTIVE' : 'HIDDEN'}
-                  </Badge>
-                </td>
-                <td className="px-4 py-3">
-                  <button
-                    type="button"
-                    className="inline-flex items-center gap-1 text-xs font-bold text-plum hover:underline"
-                    onClick={() =>
-                      save.mutate({ id: plan.id, is_active: !plan.is_active })
-                    }
-                  >
-                    <Save className="h-3.5 w-3.5" />
-                    {plan.is_active ? 'Hide' : 'Show'}
-                  </button>
-                </td>
-              </tr>
+              <PlanRow
+                key={plan.id}
+                plan={plan}
+                saving={save.isPending}
+                onSave={(patch) => save.mutate({ id: plan.id, ...patch })}
+                onToggle={() => save.mutate({ id: plan.id, is_active: !plan.is_active })}
+              />
             ))}
           </tbody>
         </table>
       </Card>
     </div>
+  );
+}
+
+function PlanRow({
+  plan,
+  saving,
+  onSave,
+  onToggle,
+}: {
+  plan: Plan;
+  saving: boolean;
+  onSave: (patch: Record<string, unknown>) => void;
+  onToggle: () => void;
+}) {
+  const [name, setName] = useState(plan.name);
+  const [price, setPrice] = useState(String(plan.price));
+  const [days, setDays] = useState(String(plan.duration_days));
+
+  return (
+    <tr>
+      <td className="px-4 py-2">
+        <input
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          className="h-9 w-full rounded-md border border-slate-200 px-2 text-sm"
+        />
+      </td>
+      <td className="px-4 py-2">
+        <input
+          type="number"
+          min={0}
+          value={price}
+          onChange={(event) => setPrice(event.target.value)}
+          className="h-9 w-28 rounded-md border border-slate-200 px-2 text-sm tabular-nums"
+        />
+      </td>
+      <td className="px-4 py-2">
+        <input
+          type="number"
+          min={1}
+          value={days}
+          onChange={(event) => setDays(event.target.value)}
+          className="h-9 w-24 rounded-md border border-slate-200 px-2 text-sm tabular-nums"
+        />
+      </td>
+      <td className="px-4 py-2">
+        <Badge tone={plan.is_active ? 'green' : 'slate'}>
+          {plan.is_active ? 'ACTIVE' : 'HIDDEN'}
+        </Badge>
+      </td>
+      <td className="px-4 py-2">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() =>
+              onSave({
+                name: name.trim(),
+                price: Number(price) || 0,
+                duration_days: Number(days) || 365,
+              })
+            }
+            className="inline-flex items-center gap-1 text-xs font-bold text-plum hover:underline"
+          >
+            <Save className="h-3.5 w-3.5" /> Save
+          </button>
+          <button
+            type="button"
+            className="text-xs font-bold text-slate-500 hover:underline"
+            onClick={onToggle}
+          >
+            {plan.is_active ? 'Hide' : 'Show'}
+          </button>
+        </div>
+      </td>
+    </tr>
   );
 }
