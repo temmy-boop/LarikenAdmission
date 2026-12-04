@@ -19,6 +19,7 @@ import Exams from '@/pages/admin/Exams';
 import Sittings from '@/pages/admin/Sittings';
 import Reports from '@/pages/admin/Reports';
 import Notifications from '@/pages/admin/Notifications';
+import SuperAdmin from '@/pages/super/SuperAdmin';
 import Apply from '@/pages/apply/Apply';
 import Slip from '@/pages/apply/Slip';
 import AdmissionLetter from '@/pages/AdmissionLetter';
@@ -86,6 +87,14 @@ export default function App() {
       >
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/progress" element={<Progress />} />
+        <Route
+          path="/super"
+          element={
+            <RequireRole roles={['SUPER_ADMIN']}>
+              <SuperAdmin />
+            </RequireRole>
+          }
+        />
         <Route
           path="/admin"
           element={

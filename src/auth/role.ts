@@ -15,6 +15,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
 export function homeFor(role: UserRole): string {
   switch (role) {
     case 'SUPER_ADMIN':
+      return '/super';
     case 'ADMIN':
     case 'REGISTRAR':
     case 'EXAM_OFFICER':
@@ -44,6 +45,9 @@ export const STAFF_ROLES: readonly UserRole[] = [
 ];
 
 export const ADMIN_ROLES: readonly UserRole[] = ['SUPER_ADMIN', 'ADMIN'];
+
+/** Software owner only. */
+export const SUPER_ONLY: readonly UserRole[] = ['SUPER_ADMIN'];
 
 /** Roles that use the applicant/learner dashboard rather than the staff console. */
 export const CANDIDATE_ROLES: readonly UserRole[] = ['APPLICANT', 'STUDENT', 'PARENT'];

@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { CheckCircle2, ChevronLeft, ChevronRight, KeyRound, Loader2, Upload } from 'lucide-react';
 import PaystackPop from '@paystack/inline-js';
 import { supabase } from '@/lib/supabase';
-import { env } from '@/lib/env';
+import { usePaystackPublicKey } from '@/hooks/usePaystack';
 import { useAuth } from '@/auth/context';
 import { useProfile } from '@/auth/useProfile';
 import { STAFF_ROLES } from '@/auth/role';
@@ -182,6 +182,7 @@ export default function Apply() {
   const profile = useProfile();
   const { portal, session } = useCurrentSession();
   const settings = useSettings();
+  const paystack = usePaystackPublicKey();
 
   const [step, setStep] = useState(0);
   const [pin, setPin] = useState('');
@@ -236,7 +237,8 @@ export default function Apply() {
     setBuyError(null);
     setBuying(true);
 
-    if (!env.paystackPublicKey) {
+    const publicKey = paystack.data ?? '';
+    if (!publicKey) {
       setBuyError('Paystack is not configured for this build.');
       setBuying(false);
       return;
@@ -246,7 +248,7 @@ export default function Apply() {
     const popup = new PaystackPop();
 
     popup.newTransaction({
-      key: env.paystackPublicKey,
+      key: publicKey,
       email: authSession.user.email,
       amount: Math.round(price * 100),
       reference,

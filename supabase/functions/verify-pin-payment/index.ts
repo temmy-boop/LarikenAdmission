@@ -44,7 +44,17 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
 
   try {
-    if (!PAYSTACK_SECRET) return json({ error: 'Payment is not configured.' }, 500);
+    const admin = createClient(SUPABASE_URL, SERVICE_KEY);
+
+    // The owner can change keys from the Super Admin portal; env is the fallback.
+    const { data: platform } = await admin
+      .from('platform_settings')
+      .select('paystack_secret_key')
+      .eq('id', 1)
+      .maybeSingle();
+
+    const secret = String(platform?.paystack_secret_key || PAYSTACK_SECRET || '').trim();
+    if (!secret) return json({ error: 'Payment is not configured.' }, 500);
 
     const authHeader = req.headers.get('Authorization') ?? '';
     const userClient = createClient(SUPABASE_URL, ANON_KEY, {
@@ -58,12 +68,10 @@ Deno.serve(async (req) => {
       return json({ error: 'A payment reference is required.' }, 400);
     }
 
-    const admin = createClient(SUPABASE_URL, SERVICE_KEY);
-
     // 1. Verify with Paystack (secret key never leaves the server).
     const verifyRes = await fetch(
       `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
-      { headers: { Authorization: `Bearer ${PAYSTACK_SECRET}` } },
+      { headers: { Authorization: `Bearer ${secret}` } },
     );
     const payload = await verifyRes.json();
     if (!verifyRes.ok || !payload?.status || payload?.data?.status !== 'success') {
