@@ -6,6 +6,7 @@ import { Alert, Badge, Button, Card, Collapsible, Field, Input, Spinner } from '
 
 interface School {
   id: string;
+  slug: string | null;
   name: string;
   tagline: string | null;
   email: string | null;
@@ -50,7 +51,7 @@ export default function Schools() {
       const { data, error } = await supabase
         .from('schools')
         .select(
-          'id, name, tagline, email, phone, address, logo_url, status, plan_id, subscription_expires_at, paystack_public_key',
+          'id, slug, name, tagline, email, phone, address, logo_url, status, plan_id, subscription_expires_at, paystack_public_key',
         )
         .order('created_at');
       if (error) throw error;
@@ -309,6 +310,16 @@ export default function Schools() {
                   </p>
                 </div>
                 <div className="ml-auto flex items-center gap-2">
+                  {school.slug && (
+                    <a
+                      href={`/?school=${encodeURIComponent(school.slug)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs font-bold text-plum hover:underline"
+                    >
+                      Open portal
+                    </a>
+                  )}
                   <Badge tone={school.status === 'ACTIVE' ? 'green' : 'amber'}>{school.status}</Badge>
                   <Button
                     variant={school.status === 'ACTIVE' ? 'danger' : 'primary'}

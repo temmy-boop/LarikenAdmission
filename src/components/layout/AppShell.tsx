@@ -12,14 +12,13 @@ import {
   MapPin,
   BarChart3,
   MessageSquare,
-  Building2,
   CreditCard,
   type LucideIcon,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/auth/context';
 import { useProfile } from '@/auth/useProfile';
-import { ADMIN_ROLES, CANDIDATE_ROLES, ROLE_LABELS, STAFF_ROLES, SUPER_ONLY } from '@/auth/role';
+import { ADMIN_ROLES, CANDIDATE_ROLES, ROLE_LABELS, STAFF_ROLES } from '@/auth/role';
 import { useSettings } from '@/hooks/usePortal';
 import { Badge, Spinner } from '@/components/ui';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
@@ -36,8 +35,6 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: CANDIDATE_ROLES },
   { to: '/progress', label: 'My application', icon: FileText, roles: ['APPLICANT'] },
-  { to: '/super', label: 'Super Admin', icon: ShieldCheck, roles: SUPER_ONLY },
-  { to: '/super/schools', label: 'Schools', icon: Building2, roles: SUPER_ONLY },
   { to: '/admin', label: 'Admin', icon: ShieldCheck, roles: STAFF_ROLES },
   { to: '/admin/applications', label: 'Applications', icon: ClipboardList, roles: STAFF_ROLES },
   { to: '/admin/exams', label: 'Examinations', icon: ClipboardCheck, roles: STAFF_ROLES },

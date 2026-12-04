@@ -37,7 +37,6 @@ export function canAccess(role: UserRole | null | undefined, allowed: readonly U
 }
 
 export const STAFF_ROLES: readonly UserRole[] = [
-  'SUPER_ADMIN',
   'ADMIN',
   'REGISTRAR',
   'EXAM_OFFICER',

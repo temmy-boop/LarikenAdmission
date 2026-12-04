@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, LockKeyhole } from 'lucide-react';
 import { Badge, Card } from '@/components/ui';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
@@ -15,7 +15,9 @@ function formatNaira(value: number): string {
 export default function Landing() {
   const settings = useSettings();
   const { portal, session } = useCurrentSession();
-  const context = useSchoolContext();
+  const [params] = useSearchParams();
+  const slug = params.get('school');
+  const context = useSchoolContext(slug);
 
   const school = settings.data;
   const brand = context.data;

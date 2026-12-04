@@ -1,5 +1,5 @@
 import { useMemo, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, ChevronLeft, ChevronRight, KeyRound, Loader2, Upload } from 'lucide-react';
 import PaystackPop from '@paystack/inline-js';
 import { supabase } from '@/lib/supabase';
@@ -7,7 +7,7 @@ import { usePaystackPublicKey } from '@/hooks/usePaystack';
 import { useAuth } from '@/auth/context';
 import { useProfile } from '@/auth/useProfile';
 import { STAFF_ROLES } from '@/auth/role';
-import { useCurrentSession, useSettings } from '@/hooks/usePortal';
+import { useCurrentSession, useSchoolContext, useSettings } from '@/hooks/usePortal';
 import { Alert, Badge, Button, Card, Field, Input } from '@/components/ui';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useQuery } from '@tanstack/react-query';
@@ -183,6 +183,8 @@ export default function Apply() {
   const { portal, session } = useCurrentSession();
   const settings = useSettings();
   const paystack = usePaystackPublicKey();
+  const [search] = useSearchParams();
+  const context = useSchoolContext(search.get('school'));
 
   const [step, setStep] = useState(0);
   const [pin, setPin] = useState('');
@@ -413,8 +415,11 @@ export default function Apply() {
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-4">
           <div>
-            <p className="text-sm font-bold text-plum">
-              {settings.data?.school_name ?? 'Lariken International College'}
+            <p className="flex items-center gap-2 text-sm font-bold text-plum">
+              {context.data?.logo_url && (
+                <img src={context.data.logo_url} alt="" className="h-7 w-7 object-contain" />
+              )}
+              {context.data?.name ?? settings.data?.school_name ?? 'Lariken International College'}
             </p>
             <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
               {session.data?.name} application

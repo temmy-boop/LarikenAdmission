@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AppShell } from '@/components/layout/AppShell';
+import { SuperShell } from '@/components/layout/SuperShell';
 import { MaintenanceGate } from '@/components/MaintenanceGate';
 import { RequireAuth, RequireRole } from '@/auth/guards';
 import { useAuth } from '@/auth/context';
@@ -22,6 +23,7 @@ import Reports from '@/pages/admin/Reports';
 import Notifications from '@/pages/admin/Notifications';
 import SuperAdmin from '@/pages/super/SuperAdmin';
 import Schools from '@/pages/super/Schools';
+import Plans from '@/pages/super/Plans';
 import Subscription from '@/pages/admin/Subscription';
 import Apply from '@/pages/apply/Apply';
 import Slip from '@/pages/apply/Slip';
@@ -91,22 +93,6 @@ export default function App() {
       >
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/progress" element={<Progress />} />
-        <Route
-          path="/super"
-          element={
-            <RequireRole roles={['SUPER_ADMIN']}>
-              <SuperAdmin />
-            </RequireRole>
-          }
-        />
-        <Route
-          path="/super/schools"
-          element={
-            <RequireRole roles={['SUPER_ADMIN']}>
-              <Schools />
-            </RequireRole>
-          }
-        />
         <Route
           path="/admin/subscription"
           element={
@@ -203,6 +189,20 @@ export default function App() {
             </RequireRole>
           }
         />
+      </Route>
+
+      <Route
+        element={
+          <RequireAuth>
+            <RequireRole roles={['SUPER_ADMIN']}>
+              <SuperShell />
+            </RequireRole>
+          </RequireAuth>
+        }
+      >
+        <Route path="/super" element={<SuperAdmin />} />
+        <Route path="/super/schools" element={<Schools />} />
+        <Route path="/super/plans" element={<Plans />} />
       </Route>
 
       <Route path="*" element={<NotFound />} />
