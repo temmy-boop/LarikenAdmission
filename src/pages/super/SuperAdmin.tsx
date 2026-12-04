@@ -31,6 +31,7 @@ export default function SuperAdmin() {
   const queryClient = useQueryClient();
   const [publicKey, setPublicKey] = useState('');
   const [secretKey, setSecretKey] = useState('');
+  const [maintenanceMsg, setMaintenanceMsg] = useState('');
   const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
 
   const summary = useQuery({
@@ -55,8 +56,38 @@ export default function SuperAdmin() {
     if (status.data?.public_key) setPublicKey(status.data.public_key);
   }, [status.data?.public_key]);
 
-  const save = useMutation({
-    mutationFn: async () => {
+  const maintenance = useQuery({
+    queryKey: ['maintenance'],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('public_maintenance_mode');
+      if (error) throw error;
+      return data as { on: boolean; message: string };
+    },
+  });
+
+  useEffect(() => {
+    if (maintenance.data) setMaintenanceMsg(maintenance.data.message ?? '');
+  }, [maintenance.data]);
+
+  const toggleMaintenance = useMutation({
+    mutationFn: async (on: boolean) => {
+      const { error } = await supabase.rpc('super_set_maintenance', {
+        p_on: on,
+        p_message: maintenanceMsg,
+      });
+      if (error) throw error;
+    },
+    onSuccess: (_, on) => {
+      setMessage({
+        tone: 'success',
+        text: on ? 'Maintenance mode is ON — the portal is closed to everyone but you.' : 'Maintenance mode is OFF.',
+      });
+      queryClient.invalidateQueries({ queryKey: ['maintenance'] });
+    },
+    onError: (err: Error) => setMessage({ tone: 'error', text: err.message }),
+  });
+
+  const save = useMutation({    mutationFn: async () => {
       const { error } = await supabase.rpc('super_save_paystack', {
         p_public: publicKey.trim(),
         p_secret: secretKey.trim(),
@@ -163,6 +194,48 @@ export default function SuperAdmin() {
               Last updated {new Date(status.data.updated_at).toLocaleString()}
             </span>
           )}
+        </div>
+      </Card>
+
+      <Card className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
+            <ShieldCheck className="h-4 w-4 text-plum" /> Maintenance mode
+          </h2>
+          <Badge tone={maintenance.data?.on ? 'amber' : 'green'}>
+            {maintenance.data?.on ? 'ON' : 'OFF'}
+          </Badge>
+        </div>
+
+        <p className="text-xs leading-relaxed text-slate-500">
+          While maintenance is on, every page is replaced with a notice except the sign-in page
+          and this Super Admin area. Admissions are paused as well.
+        </p>
+
+        <Field label="Message shown to visitors" htmlFor="maintenance-message">
+          <Input
+            id="maintenance-message"
+            value={maintenanceMsg}
+            placeholder="The portal is being upgraded. Please check back shortly."
+            onChange={(event) => setMaintenanceMsg(event.target.value)}
+          />
+        </Field>
+
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant={maintenance.data?.on ? 'secondary' : 'danger'}
+            loading={toggleMaintenance.isPending}
+            onClick={() => toggleMaintenance.mutate(!maintenance.data?.on)}
+          >
+            {maintenance.data?.on ? 'Turn maintenance off' : 'Turn maintenance on'}
+          </Button>
+          <Button
+            variant="ghost"
+            loading={toggleMaintenance.isPending}
+            onClick={() => toggleMaintenance.mutate(Boolean(maintenance.data?.on))}
+          >
+            Save message
+          </Button>
         </div>
       </Card>
 

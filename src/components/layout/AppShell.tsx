@@ -12,6 +12,8 @@ import {
   MapPin,
   BarChart3,
   MessageSquare,
+  Building2,
+  CreditCard,
   type LucideIcon,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
@@ -35,12 +37,14 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: CANDIDATE_ROLES },
   { to: '/progress', label: 'My application', icon: FileText, roles: ['APPLICANT'] },
   { to: '/super', label: 'Super Admin', icon: ShieldCheck, roles: SUPER_ONLY },
+  { to: '/super/schools', label: 'Schools', icon: Building2, roles: SUPER_ONLY },
   { to: '/admin', label: 'Admin', icon: ShieldCheck, roles: STAFF_ROLES },
   { to: '/admin/applications', label: 'Applications', icon: ClipboardList, roles: STAFF_ROLES },
   { to: '/admin/exams', label: 'Examinations', icon: ClipboardCheck, roles: STAFF_ROLES },
   { to: '/admin/sittings', label: 'Sittings', icon: CalendarDays, roles: STAFF_ROLES },
   { to: '/admin/reports', label: 'Reports', icon: BarChart3, roles: STAFF_ROLES },
   { to: '/admin/notifications', label: 'Notifications', icon: MessageSquare, roles: STAFF_ROLES },
+  { to: '/admin/subscription', label: 'Subscription', icon: CreditCard, roles: STAFF_ROLES },
   { to: '/admin/pins', label: 'PINs', icon: KeyRound, roles: ADMIN_ROLES },
   { to: '/admin/centres', label: 'Exam centres', icon: MapPin, roles: STAFF_ROLES },
   { to: '/admin/sessions', label: 'Sessions', icon: CalendarDays, roles: ADMIN_ROLES },

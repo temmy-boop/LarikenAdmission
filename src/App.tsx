@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AppShell } from '@/components/layout/AppShell';
+import { MaintenanceGate } from '@/components/MaintenanceGate';
 import { RequireAuth, RequireRole } from '@/auth/guards';
 import { useAuth } from '@/auth/context';
 import { ADMIN_ROLES, STAFF_ROLES } from '@/auth/role';
@@ -20,6 +21,8 @@ import Sittings from '@/pages/admin/Sittings';
 import Reports from '@/pages/admin/Reports';
 import Notifications from '@/pages/admin/Notifications';
 import SuperAdmin from '@/pages/super/SuperAdmin';
+import Schools from '@/pages/super/Schools';
+import Subscription from '@/pages/admin/Subscription';
 import Apply from '@/pages/apply/Apply';
 import Slip from '@/pages/apply/Slip';
 import AdmissionLetter from '@/pages/AdmissionLetter';
@@ -53,7 +56,8 @@ export default function App() {
   return (
     <>
       <SessionRedirect />
-      <Routes>
+      <MaintenanceGate>
+        <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
       <Route path="/auth/callback" element={<AuthCallback />} />
@@ -92,6 +96,22 @@ export default function App() {
           element={
             <RequireRole roles={['SUPER_ADMIN']}>
               <SuperAdmin />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/super/schools"
+          element={
+            <RequireRole roles={['SUPER_ADMIN']}>
+              <Schools />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/admin/subscription"
+          element={
+            <RequireRole roles={STAFF_ROLES}>
+              <Subscription />
             </RequireRole>
           }
         />
@@ -187,6 +207,7 @@ export default function App() {
 
       <Route path="*" element={<NotFound />} />
       </Routes>
+      </MaintenanceGate>
     </>
   );
 }
