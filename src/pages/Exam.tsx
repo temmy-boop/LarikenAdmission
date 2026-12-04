@@ -1,0 +1,238 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Clock, PlayCircle, Send } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import { Alert, Badge, Button, Card, Spinner } from '@/components/ui';
+
+interface Attempt {
+  id: string;
+  status: string;
+  score: number | null;
+  total: number | null;
+}
+
+interface AvailableExam {
+  id: string;
+  title: string;
+  subject: string | null;
+  duration: number;
+  questions: number;
+  attempt: Attempt | null;
+}
+
+interface ActiveExam {
+  attempt_id: string;
+  status: string;
+  started_at: string;
+  duration: number;
+  title: string;
+  subject: string | null;
+  total_marks: number;
+  questions: { id: string; text: string; options: string[] }[];
+}
+
+function clock(seconds: number): string {
+  const m = Math.floor(Math.max(0, seconds) / 60);
+  const s = Math.max(0, seconds) % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+export default function Exam() {
+  const queryClient = useQueryClient();
+  const [active, setActive] = useState<ActiveExam | null>(null);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [result, setResult] = useState<{ score: number; total: number } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [secondsLeft, setSecondsLeft] = useState(0);
+
+  const exams = useQuery({
+    queryKey: ['my-exams'],
+    queryFn: async (): Promise<AvailableExam[]> => {
+      const { data, error: queryError } = await supabase.rpc('my_exams');
+      if (queryError) throw queryError;
+      return (data ?? []) as AvailableExam[];
+    },
+  });
+
+  const start = useMutation({
+    mutationFn: async (examId: string) => {
+      const { data, error: rpcError } = await supabase.rpc('start_exam', { p_exam: examId });
+      if (rpcError) throw rpcError;
+      return data as ActiveExam;
+    },
+    onSuccess: (data) => {
+      setError(null);
+      if (data.status === 'SUBMITTED') {
+        queryClient.invalidateQueries({ queryKey: ['my-exams'] });
+        return;
+      }
+      setActive(data);
+      setAnswers({});
+      setResult(null);
+      const started = new Date(data.started_at).getTime();
+      const deadline = started + Number(data.duration) * 60_000;
+      setSecondsLeft(Math.max(0, Math.round((deadline - Date.now()) / 1000)));
+    },
+    onError: (err: Error) => setError(err.message),
+  });
+
+  const submit = useMutation({
+    mutationFn: async () => {
+      if (!active) throw new Error('No exam in progress.');
+      const { data, error: rpcError } = await supabase.rpc('submit_exam', {
+        p_attempt: active.attempt_id,
+        p_answers: answers,
+      });
+      if (rpcError) throw rpcError;
+      return data as { score: number; total: number };
+    },
+    onSuccess: (data) => {
+      setResult(data);
+      setActive(null);
+      queryClient.invalidateQueries({ queryKey: ['my-exams'] });
+    },
+    onError: (err: Error) => setError(err.message),
+  });
+
+  useEffect(() => {
+    if (!active) return;
+    const timer = setInterval(() => {
+      setSecondsLeft((value) => {
+        if (value <= 1) {
+          clearInterval(timer);
+          submit.mutate();
+          return 0;
+        }
+        return value - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
+
+  const answered = useMemo(() => Object.keys(answers).length, [answers]);
+
+  if (exams.isLoading) {
+    return (
+      <div className="flex items-center gap-3 text-sm text-slate-500">
+        <Spinner /> Loading examinations…
+      </div>
+    );
+  }
+
+  if (result) {
+    return (
+      <div className="mx-auto max-w-lg">
+        <Card className="space-y-3 text-center">
+          <h1 className="text-xl font-black text-slate-900">Examination submitted</h1>
+          <p className="text-5xl font-black text-plum">
+            {result.score}
+            <span className="text-xl text-slate-400"> / {result.total}</span>
+          </p>
+          <p className="text-sm text-slate-500">Your answers have been recorded.</p>
+          <Button onClick={() => { setResult(null); queryClient.invalidateQueries({ queryKey: ['my-exams'] }); }}>
+            Back to examinations
+          </Button>
+        </Card>
+      </div>
+    );
+  }
+
+  if (active) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-4 pb-24">
+        <div className="sticky top-16 z-10 flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+          <div>
+            <p className="text-sm font-bold text-slate-900">{active.title}</p>
+            <p className="text-xs text-slate-400">
+              {active.subject ?? '—'} · {answered}/{active.questions.length} answered
+            </p>
+          </div>
+          <span className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-bold ${secondsLeft < 60 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-700'}`}>
+            <Clock className="h-4 w-4" /> {clock(secondsLeft)}
+          </span>
+        </div>
+
+        {error && <Alert tone="error">{error}</Alert>}
+
+        {active.questions.map((question, index) => (
+          <Card key={question.id} className="space-y-3">
+            <p className="text-sm font-bold text-slate-900">
+              {index + 1}. {question.text}
+            </p>
+            <div className="space-y-2">
+              {question.options.map((option, optionIndex) => {
+                const value = String(optionIndex);
+                const selected = answers[question.id] === value;
+                return (
+                  <label
+                    key={optionIndex}
+                    className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm ${
+                      selected ? 'border-plum bg-plum/5 text-plum' : 'border-slate-200 text-slate-700'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name={question.id}
+                      value={value}
+                      checked={selected}
+                      onChange={() => setAnswers((prev) => ({ ...prev, [question.id]: value }))}
+                    />
+                    <span>
+                      <strong className="mr-2">{String.fromCharCode(65 + optionIndex)}.</strong>
+                      {option}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </Card>
+        ))}
+
+        <Button className="w-full" onClick={() => submit.mutate()} loading={submit.isPending}>
+          <Send className="h-4 w-4" /> Submit examination
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div>
+        <h1 className="text-2xl font-black tracking-tight text-plum">Examinations</h1>
+        <p className="mt-1 text-sm text-slate-500">Computer-based tests available to you.</p>
+      </div>
+
+      {error && <Alert tone="error">{error}</Alert>}
+
+      {(exams.data ?? []).length === 0 ? (
+        <Card>
+          <p className="text-sm text-slate-500">
+            No examination is available yet. It appears here once the school publishes it.
+          </p>
+        </Card>
+      ) : (
+        (exams.data ?? []).map((exam) => (
+          <Card key={exam.id} className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-bold text-slate-900">{exam.title}</p>
+              <p className="text-xs text-slate-400">
+                {exam.subject ?? '—'} · {exam.questions} questions · {exam.duration} minutes
+              </p>
+            </div>
+            {exam.attempt?.status === 'SUBMITTED' ? (
+              <Badge tone="green">
+                Score {exam.attempt.score}/{exam.attempt.total}
+              </Badge>
+            ) : (
+              <Button onClick={() => start.mutate(exam.id)} loading={start.isPending}>
+                <PlayCircle className="h-4 w-4" />
+                {exam.attempt ? 'Continue' : 'Start'}
+              </Button>
+            )}
+          </Card>
+        ))
+      )}
+    </div>
+  );
+}

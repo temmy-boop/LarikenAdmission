@@ -41,6 +41,7 @@ const NAV_GROUPS: { title?: string; items: NavItem[] }[] = [
     items: [
       { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: CANDIDATE_ROLES },
       { to: '/progress', label: 'My application', icon: FileText, roles: ['APPLICANT'] },
+      { to: '/exam', label: 'Examination', icon: ClipboardCheck, roles: ['APPLICANT', 'STUDENT'] },
       { to: '/admin', label: 'Dashboard', icon: ShieldCheck, roles: STAFF_ROLES },
     ],
   },
@@ -57,6 +58,7 @@ const NAV_GROUPS: { title?: string; items: NavItem[] }[] = [
     title: 'Examinations',
     items: [
       { to: '/admin/exams', label: 'Examinations', icon: ClipboardCheck, roles: STAFF_ROLES },
+      { to: '/admin/cbt', label: 'CBT builder', icon: ClipboardCheck, roles: STAFF_ROLES },
       { to: '/admin/sittings', label: 'Sittings', icon: CalendarDays, roles: STAFF_ROLES },
       { to: '/admin/reports', label: 'Reports', icon: BarChart3, roles: STAFF_ROLES },
     ],

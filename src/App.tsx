@@ -25,6 +25,8 @@ import SuperAdmin from '@/pages/super/SuperAdmin';
 import Schools from '@/pages/super/Schools';
 import Plans from '@/pages/super/Plans';
 import SuperSettings from '@/pages/super/Settings';
+import CbtBuilder from '@/pages/admin/CbtBuilder';
+import Exam from '@/pages/Exam';
 import Subscription from '@/pages/admin/Subscription';
 import Apply from '@/pages/apply/Apply';
 import Slip from '@/pages/apply/Slip';
@@ -94,6 +96,15 @@ export default function App() {
       >
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/progress" element={<Progress />} />
+        <Route path="/exam" element={<Exam />} />
+        <Route
+          path="/admin/cbt"
+          element={
+            <RequireRole roles={STAFF_ROLES}>
+              <CbtBuilder />
+            </RequireRole>
+          }
+        />
         <Route
           path="/admin/subscription"
           element={

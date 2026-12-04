@@ -1,0 +1,284 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Plus, Save, Trash2 } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
+import { Alert, Badge, Button, Card, Field, Input, Spinner } from '@/components/ui';
+
+interface Question {
+  id: string;
+  text: string;
+  options: string[];
+  correctOption: number;
+}
+
+interface Exam {
+  id: string;
+  title: string;
+  subject: string | null;
+  duration: number;
+  total_marks: number;
+  pass_mark: number | null;
+  questions: Question[];
+  status: string;
+}
+
+const emptyQuestion = (): Question => ({
+  id: Math.random().toString(36).slice(2, 10),
+  text: '',
+  options: ['', '', '', ''],
+  correctOption: 0,
+});
+
+export default function CbtBuilder() {
+  const queryClient = useQueryClient();
+  const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<Exam | null>(null);
+  const [form, setForm] = useState({
+    title: '',
+    subject: '',
+    duration: '45',
+    total_marks: '100',
+    pass_mark: '50',
+    status: 'Draft',
+  });
+  const [questions, setQuestions] = useState<Question[]>([]);
+
+  const exams = useQuery({
+    queryKey: ['admin', 'exams'],
+    queryFn: async (): Promise<Exam[]> => {
+      const { data, error: queryError } = await supabase
+        .from('exams')
+        .select('id, title, subject, duration, total_marks, pass_mark, questions, status')
+        .order('created_at', { ascending: false });
+      if (queryError) throw queryError;
+      return (data ?? []) as Exam[];
+    },
+  });
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const { error: rpcError } = await supabase.rpc('admin_save_exam', {
+        p: {
+          id: editing?.id ?? null,
+          title: form.title,
+          subject: form.subject,
+          duration: Number(form.duration),
+          total_marks: Number(form.total_marks),
+          pass_mark: Number(form.pass_mark),
+          status: form.status,
+          questions,
+        },
+      });
+      if (rpcError) throw rpcError;
+    },
+    onSuccess: () => {
+      setError(null);
+      setEditing(null);
+      setForm({ title: '', subject: '', duration: '45', total_marks: '100', pass_mark: '50', status: 'Draft' });
+      setQuestions([]);
+      queryClient.invalidateQueries({ queryKey: ['admin', 'exams'] });
+    },
+    onError: (err: Error) => setError(err.message),
+  });
+
+  const remove = useMutation({
+    mutationFn: async (id: string) => {
+      const { error: rpcError } = await supabase.rpc('admin_delete_exam', { p_id: id });
+      if (rpcError) throw rpcError;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin', 'exams'] }),
+    onError: (err: Error) => setError(err.message),
+  });
+
+  function startEdit(exam: Exam) {
+    setEditing(exam);
+    setForm({
+      title: exam.title,
+      subject: exam.subject ?? '',
+      duration: String(exam.duration),
+      total_marks: String(exam.total_marks),
+      pass_mark: String(exam.pass_mark ?? 50),
+      status: exam.status,
+    });
+    setQuestions(exam.questions ?? []);
+  }
+
+  if (exams.isLoading) {
+    return (
+      <div className="flex items-center gap-3 text-sm text-slate-500">
+        <Spinner /> Loading exams…
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      <div>
+        <h1 className="text-2xl font-black tracking-tight text-plum">CBT builder</h1>
+        <p className="mt-1 text-sm text-slate-500">
+          Create a computer-based test; candidates see it once it is Published.
+        </p>
+      </div>
+
+      {error && <Alert tone="error">{error}</Alert>}
+
+      <Card className="space-y-4">
+        <h2 className="text-sm font-bold text-slate-900">
+          {editing ? `Edit: ${editing.title}` : 'New examination'}
+        </h2>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Field label="Title" htmlFor="exam-title">
+            <Input id="exam-title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+          </Field>
+          <Field label="Subject" htmlFor="exam-subject">
+            <Input id="exam-subject" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} />
+          </Field>
+          <Field label="Status" htmlFor="exam-status">
+            <select
+              id="exam-status"
+              className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm"
+              value={form.status}
+              onChange={(e) => setForm({ ...form, status: e.target.value })}
+            >
+              {['Draft', 'Published', 'Closed'].map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Duration (min)" htmlFor="exam-duration">
+            <Input id="exam-duration" type="number" min={1} value={form.duration} onChange={(e) => setForm({ ...form, duration: e.target.value })} />
+          </Field>
+          <Field label="Total marks" htmlFor="exam-total">
+            <Input id="exam-total" type="number" min={1} value={form.total_marks} onChange={(e) => setForm({ ...form, total_marks: e.target.value })} />
+          </Field>
+          <Field label="Pass mark" htmlFor="exam-pass">
+            <Input id="exam-pass" type="number" min={0} value={form.pass_mark} onChange={(e) => setForm({ ...form, pass_mark: e.target.value })} />
+          </Field>
+        </div>
+
+        <div className="space-y-3">
+          {questions.map((question, index) => (
+            <div key={question.id} className="space-y-3 rounded-lg border border-slate-200 p-4">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-bold uppercase tracking-wide text-slate-400">
+                  Question {index + 1}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setQuestions((prev) => prev.filter((q) => q.id !== question.id))}
+                  className="text-xs font-bold text-rose-600 hover:underline"
+                >
+                  Remove
+                </button>
+              </div>
+              <Input
+                placeholder="Question text"
+                value={question.text}
+                onChange={(e) =>
+                  setQuestions((prev) => prev.map((q) => (q.id === question.id ? { ...q, text: e.target.value } : q)))
+                }
+              />
+              <div className="grid gap-2 sm:grid-cols-2">
+                {question.options.map((option, optionIndex) => (
+                  <div key={optionIndex} className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setQuestions((prev) =>
+                          prev.map((q) => (q.id === question.id ? { ...q, correctOption: optionIndex } : q)),
+                        )
+                      }
+                      className={`h-8 w-8 shrink-0 rounded-full text-xs font-bold ${
+                        question.correctOption === optionIndex
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-slate-100 text-slate-500'
+                      }`}
+                      title="Mark as correct"
+                    >
+                      {String.fromCharCode(65 + optionIndex)}
+                    </button>
+                    <Input
+                      placeholder={`Option ${String.fromCharCode(65 + optionIndex)}`}
+                      value={option}
+                      onChange={(e) =>
+                        setQuestions((prev) =>
+                          prev.map((q) =>
+                            q.id === question.id
+                              ? { ...q, options: q.options.map((o, i) => (i === optionIndex ? e.target.value : o)) }
+                              : q,
+                          ),
+                        )
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
+              <p className="text-[11px] text-slate-400">Tap a letter to mark the correct answer.</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => setQuestions((prev) => [...prev, emptyQuestion()])}>
+            <Plus className="h-4 w-4" /> Add question
+          </Button>
+          <Button onClick={() => save.mutate()} loading={save.isPending}>
+            <Save className="h-4 w-4" /> {editing ? 'Save changes' : 'Create exam'}
+          </Button>
+          {editing && (
+            <Button variant="ghost" onClick={() => { setEditing(null); setQuestions([]); }}>
+              Cancel
+            </Button>
+          )}
+        </div>
+      </Card>
+
+      <Card className="overflow-hidden p-0">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[560px] text-left text-sm">
+            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-400">
+              <tr>
+                <th className="px-4 py-3 font-bold">Exam</th>
+                <th className="px-4 py-3 font-bold">Questions</th>
+                <th className="px-4 py-3 font-bold">Duration</th>
+                <th className="px-4 py-3 font-bold">Status</th>
+                <th className="px-4 py-3 font-bold" />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {(exams.data ?? []).map((exam) => (
+                <tr key={exam.id}>
+                  <td className="px-4 py-3">
+                    <p className="font-semibold text-slate-900">{exam.title}</p>
+                    <p className="text-xs text-slate-400">{exam.subject ?? '—'}</p>
+                  </td>
+                  <td className="px-4 py-3 tabular-nums text-slate-600">{exam.questions.length}</td>
+                  <td className="px-4 py-3 text-slate-600">{exam.duration} min</td>
+                  <td className="px-4 py-3">
+                    <Badge tone={exam.status === 'Published' ? 'green' : exam.status === 'Closed' ? 'amber' : 'slate'}>
+                      {exam.status}
+                    </Badge>
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      <button type="button" onClick={() => startEdit(exam)} className="text-xs font-bold text-plum hover:underline">
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => confirm(`Delete ${exam.title}?`) && remove.mutate(exam.id)}
+                        className="inline-flex items-center gap-1 text-xs font-bold text-rose-600 hover:underline"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" /> Delete
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </div>
+  );
+}
