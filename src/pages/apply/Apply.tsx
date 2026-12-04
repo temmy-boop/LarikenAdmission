@@ -327,6 +327,7 @@ export default function Apply() {
       const { data, error: rpcError } = await supabase.rpc('submit_application', {
         p_code: pin.trim(),
         p: payload,
+        p_school_slug: search.get('school') || null,
       });
 
       if (rpcError) {
