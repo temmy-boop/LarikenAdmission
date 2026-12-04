@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { Building2, Layers, LayoutDashboard, LogOut, ShieldCheck } from 'lucide-react';
+import { Building2, Layers, LayoutDashboard, LogOut, Settings as SettingsIcon, ShieldCheck } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/auth/context';
 import { useProfile } from '@/auth/useProfile';
@@ -11,6 +11,7 @@ const NAV = [
   { to: '/super', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/super/schools', label: 'Schools', icon: Building2, end: false },
   { to: '/super/plans', label: 'Plans', icon: Layers, end: false },
+  { to: '/super/settings', label: 'Settings', icon: SettingsIcon, end: false },
 ];
 
 /** The software owner's portal. Separate from any school's admin area. */

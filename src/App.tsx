@@ -24,6 +24,7 @@ import Notifications from '@/pages/admin/Notifications';
 import SuperAdmin from '@/pages/super/SuperAdmin';
 import Schools from '@/pages/super/Schools';
 import Plans from '@/pages/super/Plans';
+import SuperSettings from '@/pages/super/Settings';
 import Subscription from '@/pages/admin/Subscription';
 import Apply from '@/pages/apply/Apply';
 import Slip from '@/pages/apply/Slip';
@@ -203,6 +204,7 @@ export default function App() {
         <Route path="/super" element={<SuperAdmin />} />
         <Route path="/super/schools" element={<Schools />} />
         <Route path="/super/plans" element={<Plans />} />
+        <Route path="/super/settings" element={<SuperSettings />} />
       </Route>
 
       <Route path="*" element={<NotFound />} />
