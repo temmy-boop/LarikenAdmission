@@ -119,7 +119,7 @@ export default function SuperAdmin() {
 
       {message && <Alert tone={message.tone}>{message.text}</Alert>}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {[
           { label: 'Applications', value: summary.data?.applications ?? 0 },
           { label: 'Admitted', value: summary.data?.admitted ?? 0 },

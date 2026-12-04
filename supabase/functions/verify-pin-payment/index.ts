@@ -46,16 +46,6 @@ Deno.serve(async (req) => {
   try {
     const admin = createClient(SUPABASE_URL, SERVICE_KEY);
 
-    // The owner can change keys from the Super Admin portal; env is the fallback.
-    const { data: platform } = await admin
-      .from('platform_settings')
-      .select('paystack_secret_key')
-      .eq('id', 1)
-      .maybeSingle();
-
-    const secret = String(platform?.paystack_secret_key || PAYSTACK_SECRET || '').trim();
-    if (!secret) return json({ error: 'Payment is not configured.' }, 500);
-
     const authHeader = req.headers.get('Authorization') ?? '';
     const userClient = createClient(SUPABASE_URL, ANON_KEY, {
       global: { headers: { Authorization: authHeader } },
@@ -63,10 +53,49 @@ Deno.serve(async (req) => {
     const { data: auth } = await userClient.auth.getUser();
     if (!auth?.user) return json({ error: 'Please sign in first.' }, 401);
 
-    const { reference } = await req.json().catch(() => ({ reference: '' }));
+    const { reference, school_slug } = await req.json().catch(() => ({ reference: '' }));
     if (!reference || typeof reference !== 'string') {
       return json({ error: 'A payment reference is required.' }, 400);
     }
+
+    // Resolve the school first: it decides both the price and the keys.
+    const { data: school } = school_slug
+      ? await admin.from('schools').select('*').eq('slug', String(school_slug)).maybeSingle()
+      : await admin
+          .from('schools')
+          .select('*')
+          .eq('status', 'ACTIVE')
+          .order('created_at')
+          .limit(1)
+          .maybeSingle();
+
+    if (!school) return json({ error: 'No school is configured.' }, 400);
+
+    const { data: state } = await admin
+      .from('school_state')
+      .select('current_session_id')
+      .eq('school_id', school.id)
+      .maybeSingle();
+
+    const { data: session } = await admin
+      .from('sessions')
+      .select('id, pin_price, name')
+      .eq('id', state?.current_session_id ?? '')
+      .maybeSingle();
+
+    if (!session) return json({ error: 'No admission session is configured.' }, 400);
+
+    // The school collects its own PIN fees when it has its own keys.
+    const { data: platform } = await admin
+      .from('platform_settings')
+      .select('paystack_secret_key')
+      .eq('id', 1)
+      .maybeSingle();
+
+    const secret = String(
+      school.paystack_secret_key || platform?.paystack_secret_key || PAYSTACK_SECRET || '',
+    ).trim();
+    if (!secret) return json({ error: 'Payment is not configured.' }, 500);
 
     // 1. Verify with Paystack (secret key never leaves the server).
     const verifyRes = await fetch(
@@ -80,21 +109,7 @@ Deno.serve(async (req) => {
 
     const paid = Number(payload.data.amount || 0) / 100;
 
-    // 2. Expected price comes from the server, never the client.
-    const { data: portal } = await admin
-      .from('portal_state')
-      .select('current_session_id')
-      .eq('id', 1)
-      .maybeSingle();
-
-    const { data: session } = await admin
-      .from('sessions')
-      .select('id, pin_price, name')
-      .eq('id', portal?.current_session_id ?? '')
-      .maybeSingle();
-
-    if (!session) return json({ error: 'No admission session is configured.' }, 400);
-
+    // 2. Expected price comes from the school's session, never the client.
     const expected = Number(session.pin_price || 0);
     if (expected <= 0) return json({ error: 'PIN sales are not enabled for this session.' }, 400);
 
@@ -135,6 +150,7 @@ Deno.serve(async (req) => {
 
     const order = {
       session_id: session.id,
+      school_id: school.id,
       email: auth.user.email ?? '',
       phone: null,
       reference,

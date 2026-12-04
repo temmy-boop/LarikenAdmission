@@ -257,7 +257,7 @@ export default function Apply() {
       onSuccess: async (transaction: { reference: string }) => {
         try {
           const { data, error: fnError } = await supabase.functions.invoke('verify-pin-payment', {
-            body: { reference: transaction.reference },
+            body: { reference: transaction.reference, school_slug: search.get('school') || null },
           });
 
           if (fnError) throw new Error('We could not verify that payment. Contact the school if you were debited.');

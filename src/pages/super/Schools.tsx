@@ -305,9 +305,20 @@ export default function Schools() {
                 )}
                 <div className="text-sm text-slate-500">
                   <p>{school.tagline ?? '—'}</p>
-                  <p className="text-xs">
-                    {school.address ?? '—'} · {school.phone ?? '—'} · {school.email ?? '—'}
-                  </p>
+                  <div className="mt-2 grid gap-2 text-xs sm:grid-cols-3">
+                    <div>
+                      <p className="font-bold uppercase tracking-wide text-slate-400">Address</p>
+                      <p>{school.address ?? '—'}</p>
+                    </div>
+                    <div>
+                      <p className="font-bold uppercase tracking-wide text-slate-400">Telephone</p>
+                      <p>{school.phone ?? '—'}</p>
+                    </div>
+                    <div>
+                      <p className="font-bold uppercase tracking-wide text-slate-400">Email</p>
+                      <p>{school.email ?? '—'}</p>
+                    </div>
+                  </div>
                 </div>
                 <div className="ml-auto flex items-center gap-2">
                   {school.slug && (
