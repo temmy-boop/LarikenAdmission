@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, LockKeyhole } from 'lucide-react';
 import { Badge, Card } from '@/components/ui';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
-import { useCurrentSession, useSettings } from '@/hooks/usePortal';
+import { useCurrentSession, useSchoolContext, useSettings } from '@/hooks/usePortal';
 
 function formatNaira(value: number): string {
   return new Intl.NumberFormat('en-NG', {
@@ -15,8 +15,13 @@ function formatNaira(value: number): string {
 export default function Landing() {
   const settings = useSettings();
   const { portal, session } = useCurrentSession();
+  const context = useSchoolContext();
 
   const school = settings.data;
+  const brand = context.data;
+  const schoolName = brand?.name ?? school?.school_name ?? 'Lariken International College';
+  const tagline = brand?.tagline ?? 'Cambridge International School';
+  const logoUrl = brand?.logo_url ?? '/brand/crest.png';
   const admissionsOpen = Boolean(portal.data?.admissions_open) && session.data?.status === 'OPEN';
 
   return (
@@ -24,11 +29,11 @@ export default function Landing() {
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-3">
-            <img src="/brand/crest.png" alt="Lariken crest" className="h-10 w-10 object-contain" />
+            <img src={logoUrl} alt="" className="h-10 w-10 object-contain" />
             <div>
-              <p className="text-sm font-bold text-plum">{school?.school_name ?? 'Lariken International College'}</p>
+              <p className="text-sm font-bold text-plum">{schoolName}</p>
               <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                Cambridge International School
+                {tagline}
               </p>
             </div>
           </div>
