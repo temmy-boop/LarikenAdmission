@@ -75,6 +75,7 @@ export function AppShell() {
   const navigate = useNavigate();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
     for (const group of NAV_GROUPS) {
@@ -243,12 +244,47 @@ export function AppShell() {
                 {session?.user.email}
               </p>
             </div>
-            <span
-              title={displayName}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-plum text-xs font-bold uppercase text-white"
-            >
-              {initials || 'U'}
-            </span>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setMenuOpen((value) => !value)}
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                title={displayName}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-plum text-xs font-bold uppercase text-white transition-colors hover:bg-plum-light"
+              >
+                {initials || 'U'}
+              </button>
+
+              {menuOpen && (
+                <>
+                  <button
+                    type="button"
+                    aria-hidden
+                    tabIndex={-1}
+                    onClick={() => setMenuOpen(false)}
+                    className="fixed inset-0 z-30 cursor-default bg-transparent"
+                  />
+                  <div
+                    role="menu"
+                    className="absolute right-0 top-11 z-40 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg"
+                  >
+                    <div className="border-b border-slate-100 px-3 py-2.5">
+                      <p className="truncate text-sm font-semibold text-slate-800">{displayName}</p>
+                      <p className="truncate text-xs text-slate-400">{session?.user.email}</p>
+                    </div>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={signOut}
+                      className="flex w-full items-center gap-2 px-3 py-2.5 text-sm font-semibold text-rose-600 hover:bg-rose-50"
+                    >
+                      <LogOut className="h-4 w-4" /> Sign out
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
             {profile.isLoading && <Spinner className="text-slate-400" />}
           </div>
         </header>
