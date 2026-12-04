@@ -44,6 +44,7 @@ export default function Exam() {
   const [result, setResult] = useState<{ score: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
+  const [index, setIndex] = useState(0);
 
   const exams = useQuery({
     queryKey: ['my-exams'],
@@ -69,6 +70,7 @@ export default function Exam() {
       setActive(data);
       setAnswers({});
       setResult(null);
+      setIndex(0);
       const started = new Date(data.started_at).getTime();
       const deadline = started + Number(data.duration) * 60_000;
       setSecondsLeft(Math.max(0, Math.round((deadline - Date.now()) / 1000)));
@@ -159,39 +161,67 @@ export default function Exam() {
 
         {error && <Alert tone="error">{error}</Alert>}
 
-        {active.questions.map((question, index) => (
-          <Card key={question.id} className="space-y-3">
-            <p className="text-sm font-bold text-slate-900">
-              {index + 1}. {question.text}
-            </p>
-            <div className="space-y-2">
-              {question.options.map((option, optionIndex) => {
-                const value = String(optionIndex);
-                const selected = answers[question.id] === value;
-                return (
-                  <label
-                    key={optionIndex}
-                    className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm ${
-                      selected ? 'border-plum bg-plum/5 text-plum' : 'border-slate-200 text-slate-700'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name={question.id}
-                      value={value}
-                      checked={selected}
-                      onChange={() => setAnswers((prev) => ({ ...prev, [question.id]: value }))}
-                    />
-                    <span>
-                      <strong className="mr-2">{String.fromCharCode(65 + optionIndex)}.</strong>
-                      {option}
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-          </Card>
-        ))}
+        {(() => {
+          const question = active.questions[index];
+          if (!question) return null;
+          return (
+            <Card className="space-y-3">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                Question {index + 1} of {active.questions.length}
+              </p>
+              <p className="text-base font-bold text-slate-900">{question.text}</p>
+              <div className="space-y-2">
+                {question.options.map((option, optionIndex) => {
+                  const value = String(optionIndex);
+                  const selected = answers[question.id] === value;
+                  return (
+                    <label
+                      key={optionIndex}
+                      className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm ${
+                        selected
+                          ? 'border-plum bg-plum/5 text-plum'
+                          : 'border-slate-200 text-slate-700'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name={question.id}
+                        value={value}
+                        checked={selected}
+                        onChange={() =>
+                          setAnswers((prev) => ({ ...prev, [question.id]: value }))
+                        }
+                      />
+                      <span>
+                        <strong className="mr-2">{String.fromCharCode(65 + optionIndex)}.</strong>
+                        {option}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </Card>
+          );
+        })()}
+
+        <div className="flex items-center justify-between gap-3">
+          <Button
+            variant="secondary"
+            disabled={index === 0}
+            onClick={() => setIndex((value) => Math.max(0, value - 1))}
+          >
+            Previous
+          </Button>
+          {index < active.questions.length - 1 ? (
+            <Button onClick={() => setIndex((value) => Math.min(active.questions.length - 1, value + 1))}>
+              Next
+            </Button>
+          ) : (
+            <Button onClick={() => submit.mutate()} loading={submit.isPending}>
+              <Send className="h-4 w-4" /> Submit
+            </Button>
+          )}
+        </div>
 
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] backdrop-blur print:hidden">
           <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
@@ -203,13 +233,27 @@ export default function Exam() {
               >
                 <Clock className="h-4 w-4" /> {clock(secondsLeft)}
               </span>
-              <span className="hidden text-xs text-slate-400 sm:inline">
+              <span className="text-xs text-slate-400">
                 {answered}/{active.questions.length} answered
               </span>
             </div>
-            <Button onClick={() => submit.mutate()} loading={submit.isPending}>
-              <Send className="h-4 w-4" /> Submit
-            </Button>
+            <div className="flex items-center gap-2">
+              {Array.from({ length: active.questions.length }).map((_, dotIndex) => (
+                <button
+                  key={dotIndex}
+                  type="button"
+                  onClick={() => setIndex(dotIndex)}
+                  aria-label={`Go to question ${dotIndex + 1}`}
+                  className={`h-2.5 w-2.5 rounded-full ${
+                    dotIndex === index
+                      ? 'bg-plum'
+                      : answers[active.questions[dotIndex]?.id ?? '']
+                        ? 'bg-emerald-500'
+                        : 'bg-slate-300'
+                  }`}
+                />
+              ))}
+            </div>
           </div>
         </div>
       </div>
