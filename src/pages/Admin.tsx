@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { CheckCircle2, ClipboardList, CreditCard, Users } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { Alert, Card, Spinner } from '@/components/ui';
+import { Alert, Card } from '@/components/ui';
 
 function Stat({
   label,
@@ -64,15 +64,11 @@ export default function Admin() {
     <div className="mx-auto max-w-5xl space-y-6">
       <div>
         <h1 className="text-2xl font-black tracking-tight text-plum">Admissions</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Live totals from Supabase. Row visibility is enforced by RLS, not by this page.
-        </p>
       </div>
 
       {stats.isError && (
         <Alert tone="error" title="Could not load statistics">
-          Run the migrations in <code>supabase/migrations</code> first, then reload. Details:{' '}
-          {(stats.error as Error).message}
+          Please refresh the page. If this persists, contact the administrator.
         </Alert>
       )}
 
@@ -102,18 +98,6 @@ export default function Admin() {
           tone="bg-slate-100 text-slate-600"
         />
       </div>
-
-      <Card>
-        <div className="flex items-center gap-3">
-          <h2 className="text-sm font-bold text-slate-900">Next module</h2>
-          {stats.isFetching && <Spinner className="text-slate-400" />}
-        </div>
-        <p className="mt-2 text-sm leading-relaxed text-slate-500">
-          Phase 2 adds session management, PIN batches and the public application wizard.
-          Until then this dashboard is the read-only proof that auth, roles and RLS are wired
-          correctly.
-        </p>
-      </Card>
     </div>
   );
 }

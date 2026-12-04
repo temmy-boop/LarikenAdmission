@@ -30,7 +30,7 @@ export default function Audit() {
       <div>
         <h1 className="text-2xl font-black tracking-tight text-plum">Audit log</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Append-only. Written by database triggers; no client can insert, edit or delete a row.
+          A record of changes made through the portal.
         </p>
       </div>
 

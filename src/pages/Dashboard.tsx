@@ -86,11 +86,10 @@ export default function Dashboard() {
       </div>
 
       <Card>
-        <h2 className="text-sm font-bold text-slate-900">What happens next</h2>
+        <h2 className="text-sm font-bold text-slate-900">Need help?</h2>
         <p className="mt-2 text-sm leading-relaxed text-slate-500">
-          This is the Phase 1 foundation. The application form, PIN purchase, payment
-          verification, examination and result modules are being built on top of it. Your
-          account, role and session are already live.
+          If you have a question about your application, contact the admissions office quoting
+          your application number.
         </p>
       </Card>
     </div>
