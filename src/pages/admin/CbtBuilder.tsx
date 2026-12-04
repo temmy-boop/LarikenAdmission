@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Save, Trash2 } from 'lucide-react';
+import * as XLSX from 'xlsx';
+import { Download, Plus, Save, Trash2, Upload } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { Alert, Badge, Button, Card, Field, Input, Spinner } from '@/components/ui';
 
@@ -42,6 +43,65 @@ export default function CbtBuilder() {
     status: 'Draft',
   });
   const [questions, setQuestions] = useState<Question[]>([]);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  function downloadTemplate() {
+    const worksheet = XLSX.utils.json_to_sheet([
+      {
+        Question: 'What is 2 + 2?',
+        'Option A': '3',
+        'Option B': '4',
+        'Option C': '5',
+        'Option D': '6',
+        Correct: 'B',
+      },
+    ]);
+    worksheet['!cols'] = [
+      { wch: 48 },
+      { wch: 18 },
+      { wch: 18 },
+      { wch: 18 },
+      { wch: 18 },
+      { wch: 10 },
+    ];
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Questions');
+    XLSX.writeFile(workbook, 'cbt-questions-template.xlsx');
+  }
+
+  async function handleUpload(file: File) {
+    try {
+      const buffer = await file.arrayBuffer();
+      const workbook = XLSX.read(buffer, { type: 'array' });
+      const sheet = workbook.Sheets[workbook.SheetNames[0] ?? ''];
+      if (!sheet) throw new Error('That file has no sheets.');
+
+      const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet);
+      const letters = ['A', 'B', 'C', 'D'];
+
+      const mapped: Question[] = rows
+        .map((row) => {
+          const correct = String(row['Correct'] ?? 'A').trim().toUpperCase();
+          return {
+            id: Math.random().toString(36).slice(2, 10),
+            text: String(row['Question'] ?? '').trim(),
+            options: letters.map((letter) => String(row[`Option ${letter}`] ?? '').trim()),
+            correctOption: Math.max(0, letters.indexOf(correct)),
+          };
+        })
+        .filter((q) => q.text && q.options.every(Boolean));
+
+      if (mapped.length === 0) {
+        setError('No valid questions found. Use the downloaded template.');
+        return;
+      }
+
+      setError(null);
+      setQuestions((prev) => [...prev, ...mapped]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not read that file.');
+    }
+  }
 
   const exams = useQuery({
     queryKey: ['admin', 'exams'],
@@ -221,6 +281,23 @@ export default function CbtBuilder() {
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" onClick={() => setQuestions((prev) => [...prev, emptyQuestion()])}>
             <Plus className="h-4 w-4" /> Add question
+          </Button>
+          <Button variant="secondary" onClick={downloadTemplate}>
+            <Download className="h-4 w-4" /> Template
+          </Button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".xlsx,.xls,.csv"
+            className="hidden"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) void handleUpload(file);
+              event.target.value = '';
+            }}
+          />
+          <Button variant="secondary" onClick={() => fileRef.current?.click()}>
+            <Upload className="h-4 w-4" /> Upload questions
           </Button>
           <Button onClick={() => save.mutate()} loading={save.isPending}>
             <Save className="h-4 w-4" /> {editing ? 'Save changes' : 'Create exam'}
