@@ -94,6 +94,12 @@ export function AppShell() {
 
   const schoolName = settings.data?.school_name ?? 'Lariken International College';
   const displayName = profile.data?.full_name || session?.user.email || 'Account';
+  const initials = displayName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('');
 
   async function signOut() {
     await supabase.auth.signOut();
@@ -204,30 +210,45 @@ export function AppShell() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 sm:px-6">          <div className="flex items-center gap-2">
+        <header className="flex h-16 items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+              className="shrink-0 rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
               aria-label="Open menu"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <Link to="/dashboard" className="flex items-center gap-2 lg:hidden">
-              <img src="/brand/crest.png" alt="" className="h-7 w-7 object-contain" />
-              <span className="text-sm font-bold text-plum">{schoolName}</span>
+            <Link to="/dashboard" className="flex min-w-0 items-center gap-2 lg:hidden">
+              <img src="/brand/crest.png" alt="" className="h-7 w-7 shrink-0 object-contain" />
+              <span className="max-w-[36vw] truncate text-[13px] font-bold text-plum sm:max-w-none sm:text-sm">
+                {schoolName}
+              </span>
             </Link>
           </div>
 
-          <div className="ml-auto flex items-center gap-3">
-            {role && <Badge tone="blue">{ROLE_LABELS[role]}</Badge>}
-            <ThemeToggle />
-            <div className="text-right">
-              <p className="max-w-[180px] truncate text-sm font-semibold text-slate-800">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            {role && (
+              <span className="hidden md:inline-flex">
+                <Badge tone="blue">{ROLE_LABELS[role]}</Badge>
+              </span>
+            )}
+            <ThemeToggle className="h-8 w-8 sm:h-9 sm:w-9" />
+            <div className="hidden text-right sm:block">
+              <p className="max-w-[160px] truncate text-sm font-semibold text-slate-800">
                 {displayName}
               </p>
-              <p className="max-w-[180px] truncate text-xs text-slate-400">{session?.user.email}</p>
+              <p className="max-w-[160px] truncate text-xs text-slate-400">
+                {session?.user.email}
+              </p>
             </div>
+            <span
+              title={displayName}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-plum text-xs font-bold uppercase text-white"
+            >
+              {initials || 'U'}
+            </span>
             {profile.isLoading && <Spinner className="text-slate-400" />}
           </div>
         </header>
