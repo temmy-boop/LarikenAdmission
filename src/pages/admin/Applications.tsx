@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Search } from 'lucide-react';
+import * as XLSX from 'xlsx';
+import { Download, Search } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { useCurrentSession } from '@/hooks/usePortal';
 import { Alert, Badge, Button, Card, Input, Spinner } from '@/components/ui';
 
 interface Row {
@@ -37,6 +39,21 @@ export default function Applications() {
   const [status, setStatus] = useState(params.get('status') ?? 'all');
   const [page, setPage] = useState(1);
   const perPage = 15;
+  const { session } = useCurrentSession();
+
+  const subjects = useQuery({
+    queryKey: ['exam-subjects', session.data?.id],
+    enabled: Boolean(session.data?.id),
+    queryFn: async (): Promise<{ id: string; name: string }[]> => {
+      const { data, error } = await supabase
+        .from('exam_subjects')
+        .select('id, name')
+        .eq('session_id', session.data!.id)
+        .order('sort_order');
+      if (error) throw error;
+      return (data ?? []) as { id: string; name: string }[];
+    },
+  });
   const [error, setError] = useState<string | null>(null);
 
   const apps = useQuery({
@@ -90,6 +107,32 @@ export default function Applications() {
   const pageCount = Math.max(1, Math.ceil(filtered.length / perPage));
   const visible = filtered.slice((page - 1) * perPage, page * perPage);
 
+  function downloadScoreSheet() {
+    const columns = subjects.data ?? [];
+    const rows = filtered.map((row) => {
+      const record: Record<string, string> = {
+        'Application No': row.application_no,
+        Candidate: `${row.surname} ${row.first_name}`,
+        'Exam No': row.exam_no ?? '',
+        Class: row.proposed_class,
+      };
+      for (const subject of columns) record[subject.name] = '';
+      return record;
+    });
+
+    if (rows.length === 0) {
+      setError('There are no applications to export yet.');
+      return;
+    }
+
+    const worksheet = XLSX.utils.json_to_sheet(rows, {
+      header: ['Application No', 'Candidate', 'Exam No', 'Class', ...columns.map((s) => s.name)],
+    });
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Scores');
+    XLSX.writeFile(workbook, `lariken-score-sheet-${Date.now()}.xlsx`);
+  }
+
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <div>
@@ -123,6 +166,9 @@ export default function Applications() {
             </option>
           ))}
         </select>
+        <Button variant="secondary" onClick={downloadScoreSheet}>
+          <Download className="h-4 w-4" /> Score sheet
+        </Button>
       </div>
 
       <Card className="overflow-hidden p-0">
