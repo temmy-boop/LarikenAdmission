@@ -29,35 +29,43 @@ export default function Landing() {
   return (
     <div className="min-h-screen bg-slate-50">
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <img src={logoUrl} alt="" className="h-10 w-10 object-contain" />
-            <div>
-              <p className="text-sm font-bold text-plum">{schoolName}</p>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
+          <Link to="/" className="flex min-w-0 items-center gap-2 sm:gap-3">
+            <img
+              src={logoUrl}
+              alt=""
+              className="h-9 w-9 shrink-0 object-contain sm:h-10 sm:w-10"
+            />
+            <div className="min-w-0">
+              <p className="truncate text-[13px] font-bold leading-tight text-plum sm:text-sm">
+                {schoolName}
+              </p>
+              <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-slate-400 sm:text-[11px]">
                 {tagline}
               </p>
             </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <ThemeToggle />
+          </Link>
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <ThemeToggle className="h-8 w-8 sm:h-9 sm:w-9" />
             <Link
               to="/login"
-              className="text-sm font-semibold text-plum hover:underline"
+              className="whitespace-nowrap rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-plum hover:bg-slate-50 sm:border-0 sm:px-0 sm:py-0 sm:text-sm sm:hover:bg-transparent sm:hover:underline"
             >
-              Staff sign in
+              <span className="hidden sm:inline">Staff sign in</span>
+              <span className="sm:hidden">Sign in</span>
             </Link>
-          </div>        </div>
+          </div>
+        </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:py-20">
+      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12 lg:py-20">
         <div className="grid gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-center">
           <div>
             <Badge tone={admissionsOpen ? 'green' : 'amber'}>
               {admissionsOpen ? 'Admissions open' : 'Admissions closed'}
             </Badge>
 
-            <h1 className="mt-5 text-4xl font-black leading-tight tracking-tight text-plum sm:text-5xl">
+            <h1 className="mt-5 text-3xl font-black leading-tight tracking-tight text-plum sm:text-5xl">
               Apply to {school?.short_name ?? 'Lariken College'}
             </h1>
 
@@ -126,16 +134,47 @@ export default function Landing() {
         </div>
       </main>
 
-      <footer className="border-t border-slate-200 bg-white py-6">
-        <div className="mx-auto flex max-w-5xl flex-col gap-1 px-4 text-xs text-slate-400 sm:px-6">
-          <span>{school?.address ?? 'Harmony Gold Estate, Opp. Olonde Estate, Ologuneru, Ibadan, Oyo State.'}</span>
-          <span>
-            {school?.phone ?? '08034015600, 07066063262, 09060003940'}
-            {school?.email ? ` · ${school.email}` : ' · internationalexams@larikencollege.com'}
-          </span>
-          <span>
-            © {new Date().getFullYear()} {school?.school_name ?? 'Lariken International College'}. All rights reserved.
-          </span>
+      <footer className="border-t border-slate-200 bg-white">
+        <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+          <div className="flex flex-col gap-6 sm:flex-row sm:justify-between">
+            <div className="flex items-start gap-3">
+              <img src={logoUrl} alt="" className="h-9 w-9 shrink-0 object-contain" />
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-plum">{schoolName}</p>
+                <p className="mt-1 text-xs text-slate-500">{tagline}</p>
+              </div>
+            </div>
+
+            <div className="grid gap-5 text-xs text-slate-500 sm:grid-cols-2 sm:gap-10">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
+                  Visit
+                </p>
+                <p className="mt-1 max-w-[220px] leading-relaxed">
+                  {school?.address ??
+                    'Harmony Gold Estate, Opp. Olonde Estate, Ologuneru, Ibadan, Oyo State.'}
+                </p>
+              </div>
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
+                  Contact
+                </p>
+                <p className="mt-1 leading-relaxed">
+                  {school?.phone ?? '08034015600, 07066063262, 09060003940'}
+                </p>
+                <p className="mt-1 break-all">
+                  {school?.email ?? 'internationalexams@larikencollege.com'}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-6 flex flex-col gap-1 border-t border-slate-100 pt-4 text-[11px] text-slate-400 sm:flex-row sm:items-center sm:justify-between">
+            <span>
+              © {new Date().getFullYear()} {schoolName}. All rights reserved.
+            </span>
+            <span>Admissions portal</span>
+          </div>
         </div>
       </footer>
     </div>

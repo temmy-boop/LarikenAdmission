@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
+  ChevronDown,
   LayoutDashboard,
   LogOut,
   ShieldCheck,
@@ -40,7 +41,7 @@ const NAV_GROUPS: { title?: string; items: NavItem[] }[] = [
     items: [
       { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: CANDIDATE_ROLES },
       { to: '/progress', label: 'My application', icon: FileText, roles: ['APPLICANT'] },
-      { to: '/admin', label: 'Admin', icon: ShieldCheck, roles: STAFF_ROLES },
+      { to: '/admin', label: 'Dashboard', icon: ShieldCheck, roles: STAFF_ROLES },
     ],
   },
   {
@@ -72,7 +73,20 @@ const NAV_GROUPS: { title?: string; items: NavItem[] }[] = [
 
 export function AppShell() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => {
+    const initial: Record<string, boolean> = {};
+    for (const group of NAV_GROUPS) {
+      if (!group.title) continue;
+      initial[group.title] = group.items.some(
+        (item) =>
+          location.pathname === item.to ||
+          (item.to !== '/' && location.pathname.startsWith(`${item.to}/`)),
+      );
+    }
+    return initial;
+  });
   const { session } = useAuth();
   const profile = useProfile();
   const settings = useSettings();
@@ -87,7 +101,7 @@ export function AppShell() {
   }
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
+    <div className="flex h-screen overflow-hidden bg-slate-50">
       {sidebarOpen && (
         <button
           type="button"
@@ -133,11 +147,28 @@ export function AppShell() {
             return (
               <div key={group.title ?? `group-${index}`} className="space-y-1">
                 {group.title && (
-                  <p className="px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setOpenGroups((prev) => ({
+                        ...prev,
+                        [group.title as string]: !prev[group.title as string],
+                      }))
+                    }
+                    aria-expanded={Boolean(openGroups[group.title])}
+                    className="flex w-full items-center justify-between rounded-md px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 hover:text-slate-600"
+                  >
                     {group.title}
-                  </p>
+                    <ChevronDown
+                      className={cn(
+                        'h-3 w-3 transition-transform',
+                        openGroups[group.title] && 'rotate-180',
+                      )}
+                    />
+                  </button>
                 )}
-                {items.map((item) => (
+                {(!group.title || openGroups[group.title]) &&
+                  items.map((item) => (
                   <NavLink
                     key={item.to}
                     to={item.to}
@@ -201,7 +232,7 @@ export function AppShell() {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
           <Outlet />
         </main>
       </div>
