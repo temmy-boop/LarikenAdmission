@@ -169,11 +169,10 @@ export default function Landing() {
             </div>
           </div>
 
-          <div className="mt-6 flex flex-col gap-1 border-t border-slate-100 pt-4 text-[11px] text-slate-400 sm:flex-row sm:items-center sm:justify-between">
-            <span>
-              © {new Date().getFullYear()} {schoolName}. All rights reserved.
-            </span>
-            <span>Admissions portal</span>
+          <div className="mt-6 space-y-1 border-t border-slate-100 pt-4 text-center text-[11px] text-slate-400">
+            <p>Admissions portal</p>
+            <p>© {new Date().getFullYear()} {schoolName}.</p>
+            <p>All rights reserved.</p>
           </div>
         </div>
       </footer>
