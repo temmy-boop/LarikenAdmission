@@ -1,5 +1,5 @@
-import { Navigate } from 'react-router-dom';
-import { ClipboardList, CreditCard, FileSearch, GraduationCap } from 'lucide-react';
+import { Link, Navigate } from 'react-router-dom';
+import { ArrowRight, ClipboardList, CreditCard, FileSearch, GraduationCap } from 'lucide-react';
 import { useProfile } from '@/auth/useProfile';
 import { ROLE_LABELS, STAFF_ROLES } from '@/auth/role';
 import { useCurrentSession } from '@/hooks/usePortal';
@@ -10,21 +10,25 @@ const STEPS = [
     title: 'Buy a registration PIN',
     body: 'Pay the registration fee with Paystack. Your PIN arrives by email and WhatsApp.',
     icon: CreditCard,
+    to: '/apply',
   },
   {
     title: 'Complete your application',
     body: 'Fill the JSS 1 application form, upload your passport and submit.',
     icon: ClipboardList,
+    to: '/apply',
   },
   {
     title: 'Sit the entrance examination',
     body: 'Your examination number and centre are issued after submission.',
     icon: GraduationCap,
+    to: '/exam',
   },
   {
     title: 'Check your result',
     body: 'Results are published here and at the public result checker.',
     icon: FileSearch,
+    to: '/results',
   },
 ];
 
@@ -75,13 +79,20 @@ export default function Dashboard() {
 
       <div className="grid gap-4 sm:grid-cols-2">
         {STEPS.map((step) => (
-          <Card key={step.title} className="p-5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-plum/10 text-plum">
-              <step.icon className="h-5 w-5" />
-            </span>
-            <h2 className="mt-3 text-sm font-bold text-slate-900">{step.title}</h2>
-            <p className="mt-1 text-sm leading-relaxed text-slate-500">{step.body}</p>
-          </Card>
+          <Link key={step.title} to={step.to} className="group block">
+            <Card className="h-full p-5 transition-colors group-hover:border-plum/40 group-hover:bg-plum/5">
+              <div className="flex items-start justify-between gap-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-plum/10 text-plum">
+                  <step.icon className="h-5 w-5" />
+                </span>
+                <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-slate-300 transition-colors group-hover:text-plum" />
+              </div>
+              <h2 className="mt-3 text-sm font-bold text-slate-900 group-hover:text-plum">
+                {step.title}
+              </h2>
+              <p className="mt-1 text-sm leading-relaxed text-slate-500">{step.body}</p>
+            </Card>
+          </Link>
         ))}
       </div>
 
