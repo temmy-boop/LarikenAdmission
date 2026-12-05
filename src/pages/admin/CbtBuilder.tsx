@@ -4,18 +4,21 @@ import * as XLSX from 'xlsx';
 import { Download, Plus, Save, Trash2, Upload } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { Alert, Badge, Button, Card, Field, Input, Spinner } from '@/components/ui';
+import { CLASS_OPTIONS } from '@/pages/apply/fields';
 
 interface Question {
   id: string;
   text: string;
   options: string[];
   correctOption: number;
+  class?: string;
 }
 
 interface Exam {
   id: string;
   title: string;
   subject: string | null;
+  class_level: string | null;
   duration: number;
   total_marks: number;
   pass_mark: number | null;
@@ -33,10 +36,12 @@ const emptyQuestion = (): Question => ({
 export default function CbtBuilder() {
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [editing, setEditing] = useState<Exam | null>(null);
   const [form, setForm] = useState({
     title: '',
     subject: '',
+    class_level: 'JSS 1',
     duration: '45',
     total_marks: '100',
     pass_mark: '50',
@@ -48,6 +53,7 @@ export default function CbtBuilder() {
   function downloadTemplate() {
     const worksheet = XLSX.utils.json_to_sheet([
       {
+        Class: form.class_level || 'JSS 1',
         Question: 'What is 2 + 2?',
         'Option A': '3',
         'Option B': '4',
@@ -57,6 +63,7 @@ export default function CbtBuilder() {
       },
     ]);
     worksheet['!cols'] = [
+      { wch: 12 },
       { wch: 48 },
       { wch: 18 },
       { wch: 18 },
@@ -70,6 +77,8 @@ export default function CbtBuilder() {
   }
 
   async function handleUpload(file: File) {
+    setNotice(null);
+    setError(null);
     try {
       const buffer = await file.arrayBuffer();
       const workbook = XLSX.read(buffer, { type: 'array' });
@@ -79,7 +88,7 @@ export default function CbtBuilder() {
       const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet);
       const letters = ['A', 'B', 'C', 'D'];
 
-      const mapped: Question[] = rows
+      const parsed = rows
         .map((row) => {
           const correct = String(row['Correct'] ?? 'A').trim().toUpperCase();
           return {
@@ -87,16 +96,46 @@ export default function CbtBuilder() {
             text: String(row['Question'] ?? '').trim(),
             options: letters.map((letter) => String(row[`Option ${letter}`] ?? '').trim()),
             correctOption: Math.max(0, letters.indexOf(correct)),
+            class: String(row['Class'] ?? '').trim(),
           };
         })
         .filter((q) => q.text && q.options.every(Boolean));
 
-      if (mapped.length === 0) {
+      if (parsed.length === 0) {
         setError('No valid questions found. Use the downloaded template.');
         return;
       }
 
-      setError(null);
+      // If the whole file belongs to one class, adopt it. Otherwise keep only
+      // the rows for the class selected in the form.
+      const classes = Array.from(new Set(parsed.map((q) => q.class).filter(Boolean)));
+      let targetClass = form.class_level.trim();
+      const singleClass = classes[0];
+
+      if (classes.length === 1 && singleClass) {
+        targetClass = singleClass;
+        setForm((prev) => ({ ...prev, class_level: singleClass }));
+      }
+
+      const mapped = targetClass
+        ? parsed.filter((q) => !q.class || q.class.toLowerCase() === targetClass.toLowerCase())
+        : parsed;
+
+      if (mapped.length === 0) {
+        setError(
+          `Every question in that file is for a different class. Set "Class" to ${classes.join(
+            ' or ',
+          )} and upload again.`,
+        );
+        return;
+      }
+
+      const skipped = parsed.length - mapped.length;
+      setNotice(
+        skipped > 0
+          ? `Imported ${mapped.length} question${mapped.length === 1 ? '' : 's'} for ${targetClass}. Skipped ${skipped} row${skipped === 1 ? '' : 's'} for other classes.`
+          : null,
+      );
       setQuestions((prev) => [...prev, ...mapped]);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not read that file.');
@@ -108,7 +147,7 @@ export default function CbtBuilder() {
     queryFn: async (): Promise<Exam[]> => {
       const { data, error: queryError } = await supabase
         .from('exams')
-        .select('id, title, subject, duration, total_marks, pass_mark, questions, status')
+        .select('id, title, subject, class_level, duration, total_marks, pass_mark, questions, status')
         .order('created_at', { ascending: false });
       if (queryError) throw queryError;
       return (data ?? []) as Exam[];
@@ -122,6 +161,7 @@ export default function CbtBuilder() {
           id: editing?.id ?? null,
           title: form.title,
           subject: form.subject,
+          class_level: form.class_level,
           duration: Number(form.duration),
           total_marks: Number(form.total_marks),
           pass_mark: Number(form.pass_mark),
@@ -133,8 +173,9 @@ export default function CbtBuilder() {
     },
     onSuccess: () => {
       setError(null);
+      setNotice(null);
       setEditing(null);
-      setForm({ title: '', subject: '', duration: '45', total_marks: '100', pass_mark: '50', status: 'Draft' });
+      setForm({ title: '', subject: '', class_level: 'JSS 1', duration: '45', total_marks: '100', pass_mark: '50', status: 'Draft' });
       setQuestions([]);
       queryClient.invalidateQueries({ queryKey: ['admin', 'exams'] });
     },
@@ -155,12 +196,15 @@ export default function CbtBuilder() {
     setForm({
       title: exam.title,
       subject: exam.subject ?? '',
+      class_level: exam.class_level ?? '',
       duration: String(exam.duration),
       total_marks: String(exam.total_marks),
       pass_mark: String(exam.pass_mark ?? 50),
       status: exam.status,
     });
     setQuestions(exam.questions ?? []);
+    setError(null);
+    setNotice(null);
   }
 
   if (exams.isLoading) {
@@ -181,6 +225,7 @@ export default function CbtBuilder() {
       </div>
 
       {error && <Alert tone="error">{error}</Alert>}
+      {notice && <Alert tone="success">{notice}</Alert>}
 
       <Card className="space-y-4">
         <h2 className="text-sm font-bold text-slate-900">
@@ -192,6 +237,19 @@ export default function CbtBuilder() {
           </Field>
           <Field label="Subject" htmlFor="exam-subject">
             <Input id="exam-subject" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} />
+          </Field>
+          <Field label="Class" htmlFor="exam-class" hint="Candidates only see papers for their class.">
+            <select
+              id="exam-class"
+              className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm"
+              value={form.class_level}
+              onChange={(e) => setForm({ ...form, class_level: e.target.value })}
+            >
+              <option value="">All classes</option>
+              {CLASS_OPTIONS.map((option) => (
+                <option key={option} value={option}>{option}</option>
+              ))}
+            </select>
           </Field>
           <Field label="Status" htmlFor="exam-status">
             <select
@@ -222,6 +280,7 @@ export default function CbtBuilder() {
               <div className="flex items-center justify-between">
                 <p className="text-xs font-bold uppercase tracking-wide text-slate-400">
                   Question {index + 1}
+                  {question.class ? ` · ${question.class}` : ''}
                 </p>
                 <button
                   type="button"
@@ -327,7 +386,9 @@ export default function CbtBuilder() {
                 <tr key={exam.id}>
                   <td className="px-4 py-3">
                     <p className="font-semibold text-slate-900">{exam.title}</p>
-                    <p className="text-xs text-slate-400">{exam.subject ?? '—'}</p>
+                    <p className="text-xs text-slate-400">
+                      {exam.subject ?? '—'} · {exam.class_level ?? 'All classes'}
+                    </p>
                   </td>
                   <td className="px-4 py-3 tabular-nums text-slate-600">{exam.questions.length}</td>
                   <td className="px-4 py-3 text-slate-600">{exam.duration} min</td>

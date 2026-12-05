@@ -15,6 +15,7 @@ interface AvailableExam {
   id: string;
   title: string;
   subject: string | null;
+  class_level: string | null;
   duration: number;
   questions: number;
   attempt: Attempt | null;
@@ -27,7 +28,9 @@ interface ActiveExam {
   duration: number;
   title: string;
   subject: string | null;
+  class_level: string | null;
   total_marks: number;
+  answers: Record<string, string> | null;
   questions: { id: string; text: string; options: string[] }[];
 }
 
@@ -68,7 +71,7 @@ export default function Exam() {
         return;
       }
       setActive(data);
-      setAnswers({});
+      setAnswers(data.answers ?? {});
       setResult(null);
       setIndex(0);
       const started = new Date(data.started_at).getTime();
@@ -281,6 +284,7 @@ export default function Exam() {
             <div>
               <p className="text-sm font-bold text-slate-900">{exam.title}</p>
               <p className="text-xs text-slate-400">
+                {exam.class_level ? `${exam.class_level} · ` : ''}
                 {exam.subject ?? '—'} · {exam.questions} questions · {exam.duration} minutes
               </p>
             </div>
