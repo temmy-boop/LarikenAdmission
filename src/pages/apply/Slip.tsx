@@ -167,7 +167,7 @@ export default function Slip() {
             </div>
           </div>
 
-          <div className="border-t border-slate-100 bg-slate-50 px-8 py-4 text-xs leading-relaxed text-slate-500 print:bg-white">
+          <div className="border-t border-slate-100 bg-slate-50 px-8 py-4 text-center text-xs leading-relaxed text-slate-500 print:bg-white">
             Bring this slip and a recent passport photograph to the examination hall. Sign in to
             the portal with your email address — no password is required. Keep your application
             number safe; it is your reference for all correspondence.
