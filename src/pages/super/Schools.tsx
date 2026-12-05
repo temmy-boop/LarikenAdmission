@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, Plus, Power, Save, Upload } from 'lucide-react';
+import { Building2, ExternalLink, Plus, Power, Save, Upload } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { Badge, Button, Card, Collapsible, Field, Input, Spinner } from '@/components/ui';
 import { Flash } from '@/components/ui/Flash';
@@ -310,41 +310,44 @@ export default function Schools() {
             defaultOpen={false}
           >
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center gap-3">
-                {school.logo_url ? (
-                  <img src={school.logo_url} alt="" className="h-10 w-10 object-contain" />
-                ) : (
-                  <Building2 className="h-8 w-8 text-slate-300" />
-                )}
-                <div className="text-sm text-slate-500">
-                  <p>{school.tagline ?? '—'}</p>
-                  <div className="mt-2 grid gap-2 text-xs sm:grid-cols-3">
-                    <div>
-                      <p className="font-bold uppercase tracking-wide text-slate-400">Address</p>
-                      <p>{school.address ?? '—'}</p>
-                    </div>
-                    <div>
-                      <p className="font-bold uppercase tracking-wide text-slate-400">Telephone</p>
-                      <p>{school.phone ?? '—'}</p>
-                    </div>
-                    <div>
-                      <p className="font-bold uppercase tracking-wide text-slate-400">Email</p>
-                      <p>{school.email ?? '—'}</p>
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                <div className="flex min-w-0 items-start gap-3">
+                  {school.logo_url ? (
+                    <img
+                      src={school.logo_url}
+                      alt=""
+                      className="h-11 w-11 shrink-0 rounded-lg border border-slate-100 bg-white object-contain p-1"
+                    />
+                  ) : (
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-400">
+                      <Building2 className="h-6 w-6" />
+                    </span>
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-slate-900">
+                      {school.tagline ?? school.name}
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                      <Badge tone={school.status === 'ACTIVE' ? 'green' : 'amber'}>
+                        {school.status}
+                      </Badge>
+                      {expired && <Badge tone="amber">Subscription expired</Badge>}
                     </div>
                   </div>
                 </div>
-                <div className="ml-auto flex items-center gap-2">
+
+                <div className="flex flex-wrap items-center gap-2">
                   {school.slug && (
                     <a
                       href={`/?school=${encodeURIComponent(school.slug)}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-xs font-bold text-plum hover:underline"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-plum transition-colors hover:bg-slate-50"
                     >
                       Open portal
+                      <ExternalLink className="h-3.5 w-3.5" />
                     </a>
                   )}
-                  <Badge tone={school.status === 'ACTIVE' ? 'green' : 'amber'}>{school.status}</Badge>
                   <Button
                     variant={school.status === 'ACTIVE' ? 'danger' : 'primary'}
                     size="sm"
@@ -354,6 +357,33 @@ export default function Schools() {
                     <Power className="h-3.5 w-3.5" />
                     {school.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
                   </Button>
+                </div>
+              </div>
+
+              <div className="grid gap-3 rounded-xl border border-slate-100 bg-slate-50 p-4 text-xs sm:grid-cols-3">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                    Address
+                  </p>
+                  <p className="mt-1 break-words leading-relaxed text-slate-600">
+                    {school.address ?? '—'}
+                  </p>
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                    Telephone
+                  </p>
+                  <p className="mt-1 break-words leading-relaxed text-slate-600">
+                    {school.phone ?? '—'}
+                  </p>
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                    Email
+                  </p>
+                  <p className="mt-1 break-words leading-relaxed text-slate-600">
+                    {school.email ?? '—'}
+                  </p>
                 </div>
               </div>
 
