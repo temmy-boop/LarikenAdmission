@@ -75,4 +75,21 @@
 .dark .bg-blue-50 { background-color: rgb(30 58 138 / 0.35) !important; }
 .dark .bg-rose-50 { background-color: rgb(136 19 55 / 0.35) !important; }
 
+/* Keep status text legible on those tinted surfaces. */
+.dark .text-emerald-800,
+.dark .text-emerald-700 { color: #6ee7b7 !important; }
+.dark .text-amber-900,
+.dark .text-amber-800 { color: #fcd34d !important; }
+.dark .text-blue-900,
+.dark .text-blue-800,
+.dark .text-blue-700 { color: #93c5fd !important; }
+.dark .text-rose-900,
+.dark .text-rose-800,
+.dark .text-rose-700 { color: #fda4af !important; }
+
+.dark .border-emerald-200 { border-color: rgb(16 185 129 / 0.45) !important; }
+.dark .border-amber-200 { border-color: rgb(245 158 11 / 0.45) !important; }
+.dark .border-blue-200 { border-color: rgb(59 130 246 / 0.45) !important; }
+.dark .border-rose-200 { border-color: rgb(244 63 94 / 0.45) !important; }
+
 .dark .shadow-sm { box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.5) !important; }
