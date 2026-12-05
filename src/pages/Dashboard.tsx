@@ -23,6 +23,8 @@ import { Alert, Badge, Card, Spinner } from '@/components/ui';
 interface ApplicationSummary {
   id: string;
   application_no: string;
+  surname: string;
+  first_name: string;
   status: string;
   proposed_class: string;
   exam_no: string | null;
@@ -38,6 +40,7 @@ interface DashboardCard {
 
 interface JobApplication {
   id: string;
+  full_name: string;
   job_title: string;
   department: string | null;
   employment_type: string;
@@ -128,7 +131,7 @@ export default function Dashboard() {
     queryFn: async (): Promise<ApplicationSummary[]> => {
       const { data, error } = await supabase
         .from('applications')
-        .select('id, application_no, status, proposed_class, exam_no, submitted_at')
+        .select('id, application_no, surname, first_name, status, proposed_class, exam_no, submitted_at')
         .order('submitted_at', { ascending: false })
         .limit(1);
       if (error) throw error;
@@ -184,6 +187,7 @@ export default function Dashboard() {
   if (jobApplication) {
     const attempt = jobApplication.attempt;
     const stage = JOB_STATUS_LABELS[jobApplication.status] ?? jobApplication.status;
+    const greetingName = jobApplication.full_name || profile.data?.full_name;
     const testBody =
       attempt?.status === 'SUBMITTED'
         ? `You scored ${attempt.score ?? 0} / ${attempt.total ?? 0}. You can review your paper.`
@@ -195,7 +199,7 @@ export default function Dashboard() {
       <div className="mx-auto max-w-4xl space-y-6">
         <div>
           <h1 className="text-2xl font-black tracking-tight text-plum">
-            Welcome{profile.data?.full_name ? `, ${profile.data.full_name}` : ''}
+            Welcome{greetingName ? `, ${greetingName}` : ''}
           </h1>
           <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-500">
             {role ? ROLE_LABELS[role] : 'Applicant'}
@@ -273,6 +277,9 @@ export default function Dashboard() {
   }
 
   const application = apps.data?.[0] ?? null;
+  const greetingName = application
+    ? [application.first_name, application.surname].filter(Boolean).join(' ')
+    : profile.data?.full_name;
   const hasPin = Boolean(pinStatus.data?.has_unused_pin);
 
   const steps: DashboardCard[] = application
@@ -339,7 +346,7 @@ export default function Dashboard() {
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
         <h1 className="text-2xl font-black tracking-tight text-plum">
-          Welcome{profile.data?.full_name ? `, ${profile.data.full_name}` : ''}
+          Welcome{greetingName ? `, ${greetingName}` : ''}
         </h1>
         <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-500">
           {role ? ROLE_LABELS[role] : 'Applicant'}
