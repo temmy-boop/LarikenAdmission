@@ -19,11 +19,19 @@ interface Exam {
   id: string;
   title: string;
   subject: string | null;
+  purpose: 'ADMISSION' | 'RECRUITMENT';
+  job_opening_id: string | null;
   class_level: string | null;
   duration: number;
   total_marks: number;
   pass_mark: number | null;
   questions: Question[];
+  status: string;
+}
+
+interface JobOpening {
+  id: string;
+  title: string;
   status: string;
 }
 
@@ -42,6 +50,8 @@ export default function CbtBuilder() {
   const [form, setForm] = useState({
     title: '',
     subject: '',
+    purpose: 'ADMISSION' as 'ADMISSION' | 'RECRUITMENT',
+    job_opening_id: '',
     class_level: 'JSS 1',
     duration: '45',
     total_marks: '100',
@@ -54,7 +64,7 @@ export default function CbtBuilder() {
   function downloadTemplate() {
     const worksheet = XLSX.utils.json_to_sheet([
       {
-        Class: form.class_level || 'JSS 1',
+        Class: form.purpose === 'RECRUITMENT' ? '' : form.class_level || 'JSS 1',
         Question: 'What is 2 + 2?',
         'Option A': '3',
         'Option B': '4',
@@ -97,7 +107,7 @@ export default function CbtBuilder() {
             text: String(row['Question'] ?? '').trim(),
             options: letters.map((letter) => String(row[`Option ${letter}`] ?? '').trim()),
             correctOption: Math.max(0, letters.indexOf(correct)),
-            class: String(row['Class'] ?? '').trim(),
+            class: form.purpose === 'RECRUITMENT' ? '' : String(row['Class'] ?? '').trim(),
           };
         })
         .filter((q) => q.text && q.options.every(Boolean));
@@ -110,10 +120,10 @@ export default function CbtBuilder() {
       // If the whole file belongs to one class, adopt it. Otherwise keep only
       // the rows for the class selected in the form.
       const classes = Array.from(new Set(parsed.map((q) => q.class).filter(Boolean)));
-      let targetClass = form.class_level.trim();
+      let targetClass = form.purpose === 'ADMISSION' ? form.class_level.trim() : '';
       const singleClass = classes[0];
 
-      if (classes.length === 1 && singleClass) {
+      if (form.purpose === 'ADMISSION' && classes.length === 1 && singleClass) {
         targetClass = singleClass;
         setForm((prev) => ({ ...prev, class_level: singleClass }));
       }
@@ -132,8 +142,10 @@ export default function CbtBuilder() {
       }
 
       const skipped = parsed.length - mapped.length;
+      const targetLabel =
+        targetClass || (form.purpose === 'RECRUITMENT' ? 'this vacancy' : 'all classes');
       setNotice(
-        `Imported ${mapped.length} question${mapped.length === 1 ? '' : 's'} for ${targetClass}.${
+        `Imported ${mapped.length} question${mapped.length === 1 ? '' : 's'} for ${targetLabel}.${
           skipped > 0
             ? ` Skipped ${skipped} row${skipped === 1 ? '' : 's'} for other classes.`
             : ''
@@ -150,10 +162,24 @@ export default function CbtBuilder() {
     queryFn: async (): Promise<Exam[]> => {
       const { data, error: queryError } = await supabase
         .from('exams')
-        .select('id, title, subject, class_level, duration, total_marks, pass_mark, questions, status')
+        .select(
+          'id, title, subject, purpose, job_opening_id, class_level, duration, total_marks, pass_mark, questions, status',
+        )
         .order('created_at', { ascending: false });
       if (queryError) throw queryError;
       return (data ?? []) as Exam[];
+    },
+  });
+
+  const jobs = useQuery({
+    queryKey: ['admin', 'jobs-for-cbt'],
+    queryFn: async (): Promise<JobOpening[]> => {
+      const { data, error: queryError } = await supabase
+        .from('job_openings')
+        .select('id, title, status')
+        .order('created_at', { ascending: false });
+      if (queryError) throw queryError;
+      return (data ?? []) as JobOpening[];
     },
   });
 
@@ -164,7 +190,9 @@ export default function CbtBuilder() {
           id: editing?.id ?? null,
           title: form.title,
           subject: form.subject,
-          class_level: form.class_level,
+          purpose: form.purpose,
+          job_opening_id: form.purpose === 'RECRUITMENT' ? form.job_opening_id : null,
+          class_level: form.purpose === 'RECRUITMENT' ? null : form.class_level,
           duration: Number(form.duration),
           total_marks: Number(form.total_marks),
           pass_mark: Number(form.pass_mark),
@@ -178,7 +206,7 @@ export default function CbtBuilder() {
       setError(null);
       setNotice('Examination saved.');
       setEditing(null);
-      setForm({ title: '', subject: '', class_level: 'JSS 1', duration: '45', total_marks: '100', pass_mark: '50', status: 'Draft' });
+      setForm({ title: '', subject: '', purpose: 'ADMISSION', job_opening_id: '', class_level: 'JSS 1', duration: '45', total_marks: '100', pass_mark: '50', status: 'Draft' });
       setQuestions([]);
       queryClient.invalidateQueries({ queryKey: ['admin', 'exams'] });
     },
@@ -199,6 +227,8 @@ export default function CbtBuilder() {
     setForm({
       title: exam.title,
       subject: exam.subject ?? '',
+      purpose: exam.purpose ?? 'ADMISSION',
+      job_opening_id: exam.job_opening_id ?? '',
       class_level: exam.class_level ?? '',
       duration: String(exam.duration),
       total_marks: String(exam.total_marks),
@@ -243,19 +273,54 @@ export default function CbtBuilder() {
           <Field label="Subject" htmlFor="exam-subject">
             <Input id="exam-subject" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} />
           </Field>
-          <Field label="Class" htmlFor="exam-class" hint="Candidates only see papers for their class.">
+          <Field label="Purpose" htmlFor="exam-purpose">
             <select
-              id="exam-class"
+              id="exam-purpose"
               className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm"
-              value={form.class_level}
-              onChange={(e) => setForm({ ...form, class_level: e.target.value })}
+              value={form.purpose}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  purpose: e.target.value as 'ADMISSION' | 'RECRUITMENT',
+                  job_opening_id: '',
+                })
+              }
             >
-              <option value="">All classes</option>
-              {CLASS_OPTIONS.map((option) => (
-                <option key={option} value={option}>{option}</option>
-              ))}
+              <option value="ADMISSION">Admission</option>
+              <option value="RECRUITMENT">Recruitment</option>
             </select>
           </Field>
+          {form.purpose === 'RECRUITMENT' ? (
+            <Field label="Vacancy" htmlFor="exam-vacancy" hint="Invited candidates for this vacancy see the test.">
+              <select
+                id="exam-vacancy"
+                className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm"
+                value={form.job_opening_id}
+                onChange={(e) => setForm({ ...form, job_opening_id: e.target.value })}
+              >
+                <option value="">Select a vacancy…</option>
+                {(jobs.data ?? []).map((job) => (
+                  <option key={job.id} value={job.id}>
+                    {job.title} ({job.status})
+                  </option>
+                ))}
+              </select>
+            </Field>
+          ) : (
+            <Field label="Class" htmlFor="exam-class" hint="Candidates only see papers for their class.">
+              <select
+                id="exam-class"
+                className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm"
+                value={form.class_level}
+                onChange={(e) => setForm({ ...form, class_level: e.target.value })}
+              >
+                <option value="">All classes</option>
+                {CLASS_OPTIONS.map((option) => (
+                  <option key={option} value={option}>{option}</option>
+                ))}
+              </select>
+            </Field>
+          )}
           <Field label="Status" htmlFor="exam-status">
             <select
               id="exam-status"
@@ -392,7 +457,12 @@ export default function CbtBuilder() {
                   <td className="px-4 py-3">
                     <p className="font-semibold text-slate-900">{exam.title}</p>
                     <p className="text-xs text-slate-400">
-                      {exam.subject ?? '—'} · {exam.class_level ?? 'All classes'}
+                      {exam.subject ?? '—'} ·{' '}
+                      {exam.purpose === 'RECRUITMENT'
+                        ? `Recruitment · ${
+                            jobs.data?.find((job) => job.id === exam.job_opening_id)?.title ?? 'Vacancy'
+                          }`
+                        : exam.class_level ?? 'All classes'}
                     </p>
                   </td>
                   <td className="px-4 py-3 tabular-nums text-slate-600">{exam.questions.length}</td>

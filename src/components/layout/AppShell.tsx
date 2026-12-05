@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import {
   ChevronDown,
   LayoutDashboard,
@@ -15,6 +16,7 @@ import {
   BarChart3,
   MessageSquare,
   CreditCard,
+  Briefcase,
   Menu,
   X,
   type LucideIcon,
@@ -64,6 +66,12 @@ const NAV_GROUPS: { title?: string; items: NavItem[] }[] = [
     ],
   },
   {
+    title: 'Recruitment',
+    items: [
+      { to: '/admin/recruitment', label: 'Vacancies & candidates', icon: Briefcase, roles: ADMIN_ROLES },
+    ],
+  },
+  {
     title: 'Account',
     items: [
       { to: '/admin/subscription', label: 'Subscription', icon: CreditCard, roles: STAFF_ROLES },
@@ -94,6 +102,17 @@ export function AppShell() {
   const profile = useProfile();
   const settings = useSettings();
   const role = profile.data?.role ?? null;
+
+  const jobApps = useQuery({
+    queryKey: ['my-jobs-nav', session?.user.id],
+    enabled: Boolean(session?.user.id),
+    queryFn: async (): Promise<unknown[]> => {
+      const { data, error } = await supabase.rpc('my_job_applications');
+      if (error) throw error;
+      return (data ?? []) as unknown[];
+    },
+  });
+  const isJobCandidate = (jobApps.data?.length ?? 0) > 0;
 
   const schoolName = settings.data?.school_name ?? 'Lariken International College';
   const displayName = profile.data?.full_name || session?.user.email || 'Account';
@@ -132,7 +151,7 @@ export function AppShell() {
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-plum">{schoolName}</p>
               <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                Admissions
+                {isJobCandidate ? 'Recruitment' : 'Admissions'}
               </p>
             </div>
           </div>
@@ -149,7 +168,9 @@ export function AppShell() {
         <nav className="flex-1 space-y-4 overflow-y-auto p-3">
           {NAV_GROUPS.map((group, index) => {
             const items = group.items.filter(
-              (item) => !item.roles || (role && item.roles.includes(role)),
+              (item) =>
+                (!item.roles || (role && item.roles.includes(role))) &&
+                !(isJobCandidate && item.to === '/progress'),
             );
             if (items.length === 0) return null;
 

@@ -16,6 +16,7 @@ interface AvailableExam {
   title: string;
   subject: string | null;
   class_level: string | null;
+  job_title?: string | null;
   duration: number;
   questions: number;
   attempt: Attempt | null;
@@ -284,7 +285,11 @@ export default function Exam() {
             <div>
               <p className="text-sm font-bold text-slate-900">{exam.title}</p>
               <p className="text-xs text-slate-400">
-                {exam.class_level ? `${exam.class_level} · ` : ''}
+                {exam.job_title
+                  ? `${exam.job_title} · `
+                  : exam.class_level
+                    ? `${exam.class_level} · `
+                    : ''}
                 {exam.subject ?? '—'} · {exam.questions} questions · {exam.duration} minutes
               </p>
             </div>

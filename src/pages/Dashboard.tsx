@@ -2,6 +2,8 @@ import { Link, Navigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRight,
+  Briefcase,
+  ClipboardCheck,
   ClipboardList,
   CreditCard,
   FileSearch,
@@ -31,6 +33,38 @@ interface DashboardCard {
   body: string;
   icon: LucideIcon;
   to: string;
+}
+
+interface JobApplication {
+  id: string;
+  job_title: string;
+  department: string | null;
+  employment_type: string;
+  status: string;
+  created_at: string;
+  tests: number;
+  attempt: {
+    status: string;
+    score: number | null;
+    total: number | null;
+    submitted_at: string | null;
+  } | null;
+}
+
+const JOB_STATUS_LABELS: Record<string, string> = {
+  INVITED: 'Invited',
+  TESTED: 'Test completed',
+  SHORTLISTED: 'Shortlisted',
+  INTERVIEW: 'Interview stage',
+  OFFERED: 'Offer made',
+  HIRED: 'Hired',
+  REJECTED: 'Not successful',
+};
+
+function jobStatusTone(status: string): 'green' | 'amber' | 'blue' {
+  if (status === 'HIRED' || status === 'OFFERED') return 'green';
+  if (status === 'REJECTED') return 'amber';
+  return 'blue';
 }
 
 const STATUS_LABELS: Record<string, string> = {
@@ -108,6 +142,16 @@ export default function Dashboard() {
     },
   });
 
+  const jobApps = useQuery({
+    queryKey: ['dashboard-jobs', session?.user.id],
+    enabled: Boolean(session?.user.id),
+    queryFn: async (): Promise<JobApplication[]> => {
+      const { data, error } = await supabase.rpc('my_job_applications');
+      if (error) throw error;
+      return (data ?? []) as JobApplication[];
+    },
+  });
+
   if (profile.isLoading) {
     return (
       <div className="flex items-center gap-3 text-sm text-slate-500">
@@ -121,6 +165,85 @@ export default function Dashboard() {
   // Staff belong in the console, not the applicant dashboard.
   if (role && STAFF_ROLES.includes(role)) {
     return <Navigate to="/admin" replace />;
+  }
+
+  if (jobApps.isLoading) {
+    return (
+      <div className="flex items-center gap-3 text-sm text-slate-500">
+        <Spinner /> Loading your dashboard…
+      </div>
+    );
+  }
+
+  const jobApplication = jobApps.data?.[0] ?? null;
+
+  if (jobApplication) {
+    const attempt = jobApplication.attempt;
+    const stage = JOB_STATUS_LABELS[jobApplication.status] ?? jobApplication.status;
+    const testBody =
+      attempt?.status === 'SUBMITTED'
+        ? `You scored ${attempt.score ?? 0} / ${attempt.total ?? 0}. You can review your paper.`
+        : jobApplication.tests > 0
+          ? 'Your test is ready. Open it to begin.'
+          : 'The school has not published a test for this vacancy yet.';
+
+    return (
+      <div className="mx-auto max-w-4xl space-y-6">
+        <div>
+          <h1 className="text-2xl font-black tracking-tight text-plum">
+            Welcome{profile.data?.full_name ? `, ${profile.data.full_name}` : ''}
+          </h1>
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-500">
+            {role ? ROLE_LABELS[role] : 'Applicant'}
+            <Badge tone="blue">Job applicant</Badge>
+            <Badge tone={jobStatusTone(jobApplication.status)}>{stage}</Badge>
+          </p>
+        </div>
+
+        <Card className="space-y-2">
+          <p className="text-xs font-bold uppercase tracking-wide text-slate-400">
+            Your application
+          </p>
+          <h2 className="text-lg font-black text-slate-900">{jobApplication.job_title}</h2>
+          <p className="text-sm text-slate-500">
+            {jobApplication.department ?? '—'} · {jobApplication.employment_type}
+          </p>
+          <p className="text-sm text-slate-500">
+            Current stage: <strong className="text-slate-900">{stage}</strong>
+          </p>
+          <p className="text-xs text-slate-400">
+            Invited {new Date(jobApplication.created_at).toLocaleDateString()}
+          </p>
+        </Card>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Link to="/exam" className="group block">
+            <Card className="h-full p-5 transition-colors group-hover:border-plum/40 group-hover:bg-plum/5">
+              <div className="flex items-start justify-between gap-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-plum/10 text-plum">
+                  <ClipboardCheck className="h-5 w-5" />
+                </span>
+                <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-slate-300 transition-colors group-hover:text-plum" />
+              </div>
+              <h2 className="mt-3 text-sm font-bold text-slate-900 group-hover:text-plum">
+                Entrance test
+              </h2>
+              <p className="mt-1 text-sm leading-relaxed text-slate-500">{testBody}</p>
+            </Card>
+          </Link>
+
+          <Card className="p-5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-plum/10 text-plum">
+              <Briefcase className="h-5 w-5" />
+            </span>
+            <h2 className="mt-3 text-sm font-bold text-slate-900">Need help?</h2>
+            <p className="mt-1 text-sm leading-relaxed text-slate-500">
+              Contact the school's HR office quoting the role you applied for.
+            </p>
+          </Card>
+        </div>
+      </div>
+    );
   }
 
   const application = apps.data?.[0] ?? null;

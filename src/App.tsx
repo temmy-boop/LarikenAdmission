@@ -26,6 +26,7 @@ import Schools from '@/pages/super/Schools';
 import Plans from '@/pages/super/Plans';
 import SuperSettings from '@/pages/super/Settings';
 import CbtBuilder from '@/pages/admin/CbtBuilder';
+import Recruitment from '@/pages/admin/Recruitment';
 import Exam from '@/pages/Exam';
 import Subscription from '@/pages/admin/Subscription';
 import Apply from '@/pages/apply/Apply';
@@ -102,6 +103,14 @@ export default function App() {
           element={
             <RequireRole roles={STAFF_ROLES}>
               <CbtBuilder />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/admin/recruitment"
+          element={
+            <RequireRole roles={ADMIN_ROLES}>
+              <Recruitment />
             </RequireRole>
           }
         />
