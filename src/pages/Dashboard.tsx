@@ -1,11 +1,58 @@
 import { Link, Navigate } from 'react-router-dom';
-import { ArrowRight, ClipboardList, CreditCard, FileSearch, GraduationCap } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import {
+  ArrowRight,
+  ClipboardList,
+  CreditCard,
+  FileSearch,
+  FileText,
+  GraduationCap,
+  KeyRound,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useProfile } from '@/auth/useProfile';
+import { useAuth } from '@/auth/context';
 import { ROLE_LABELS, STAFF_ROLES } from '@/auth/role';
 import { useCurrentSession } from '@/hooks/usePortal';
+import { supabase } from '@/lib/supabase';
 import { Alert, Badge, Card, Spinner } from '@/components/ui';
 
-const STEPS = [
+interface ApplicationSummary {
+  id: string;
+  application_no: string;
+  status: string;
+  proposed_class: string;
+  exam_no: string | null;
+  submitted_at: string;
+}
+
+interface DashboardCard {
+  title: string;
+  body: string;
+  icon: LucideIcon;
+  to: string;
+}
+
+const STATUS_LABELS: Record<string, string> = {
+  SUBMITTED: 'Submitted',
+  UNDER_REVIEW: 'Under review',
+  APPROVED: 'Approved',
+  ADMITTED: 'Admitted',
+  REJECTED: 'Not successful',
+  NOT_ADMITTED: 'Not admitted',
+};
+
+function statusLabel(status: string): string {
+  return STATUS_LABELS[status] ?? status.replace('_', ' ').toLowerCase();
+}
+
+function statusTone(status: string): 'green' | 'amber' | 'blue' {
+  if (status === 'ADMITTED' || status === 'APPROVED') return 'green';
+  if (status === 'REJECTED' || status === 'NOT_ADMITTED') return 'amber';
+  return 'blue';
+}
+
+const START_STEPS: DashboardCard[] = [
   {
     title: 'Buy a registration PIN',
     body: 'Pay the registration fee with Paystack. Your PIN arrives by email and WhatsApp.',
@@ -34,7 +81,32 @@ const STEPS = [
 
 export default function Dashboard() {
   const profile = useProfile();
-  const { portal, session } = useCurrentSession();
+  const { session } = useAuth();
+  const { portal, session: currentSession } = useCurrentSession();
+
+  const apps = useQuery({
+    queryKey: ['dashboard-applications', session?.user.id],
+    enabled: Boolean(session?.user.id),
+    queryFn: async (): Promise<ApplicationSummary[]> => {
+      const { data, error } = await supabase
+        .from('applications')
+        .select('id, application_no, status, proposed_class, exam_no, submitted_at')
+        .order('submitted_at', { ascending: false })
+        .limit(1);
+      if (error) throw error;
+      return (data ?? []) as ApplicationSummary[];
+    },
+  });
+
+  const pinStatus = useQuery({
+    queryKey: ['dashboard-pin-status', session?.user.id],
+    enabled: Boolean(session?.user.id),
+    queryFn: async (): Promise<{ has_unused_pin: boolean }> => {
+      const { data, error } = await supabase.rpc('my_pin_status');
+      if (error) throw error;
+      return (data ?? { has_unused_pin: false }) as { has_unused_pin: boolean };
+    },
+  });
 
   if (profile.isLoading) {
     return (
@@ -51,15 +123,82 @@ export default function Dashboard() {
     return <Navigate to="/admin" replace />;
   }
 
+  const application = apps.data?.[0] ?? null;
+  const hasPin = Boolean(pinStatus.data?.has_unused_pin);
+
+  const steps: DashboardCard[] = application
+    ? [
+        {
+          title: 'Application status',
+          body: `${statusLabel(application.status)} · ${application.proposed_class} · ${application.application_no}. Tap to track your admission progress.`,
+          icon: ClipboardList,
+          to: '/progress',
+        },
+        {
+          title: 'Examination slip',
+          body: application.exam_no
+            ? `Exam number ${application.exam_no}. Print your slip and centre details.`
+            : 'Your slip is available here once an examination number is issued.',
+          icon: FileText,
+          to: `/slip/${encodeURIComponent(application.application_no)}`,
+        },
+        {
+          title: 'Sit the entrance examination',
+          body: 'Take your computer-based papers and see your score.',
+          icon: GraduationCap,
+          to: '/exam',
+        },
+        {
+          title: 'Check your result',
+          body: 'Results are published here and at the public result checker.',
+          icon: FileSearch,
+          to: '/results',
+        },
+      ]
+    : hasPin
+      ? [
+          {
+            title: 'Continue your application',
+            body: 'Your registration PIN is ready. Enter it to complete and submit the application form.',
+            icon: KeyRound,
+            to: '/apply',
+          },
+          {
+            title: 'Application status',
+            body: 'Not submitted yet. Finish the form to start the admission process.',
+            icon: ClipboardList,
+            to: '/progress',
+          },
+          {
+            title: 'Sit the entrance examination',
+            body: 'Your papers appear here after you submit your application.',
+            icon: GraduationCap,
+            to: '/exam',
+          },
+          {
+            title: 'Check your result',
+            body: 'Results are published here and at the public result checker.',
+            icon: FileSearch,
+            to: '/results',
+          },
+        ]
+      : START_STEPS;
+
+  const loading = apps.isLoading || pinStatus.isLoading;
+
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
         <h1 className="text-2xl font-black tracking-tight text-plum">
           Welcome{profile.data?.full_name ? `, ${profile.data.full_name}` : ''}
         </h1>
-        <p className="mt-1 flex items-center gap-2 text-sm text-slate-500">
+        <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-500">
           {role ? ROLE_LABELS[role] : 'Applicant'}
-          {session.data && <Badge tone="blue">Session {session.data.name}</Badge>}
+          {currentSession.data && <Badge tone="blue">Session {currentSession.data.name}</Badge>}
+          {application && (
+            <Badge tone={statusTone(application.status)}>{statusLabel(application.status)}</Badge>
+          )}
+          {!application && hasPin && <Badge tone="green">PIN ready</Badge>}
         </p>
       </div>
 
@@ -78,22 +217,28 @@ export default function Dashboard() {
       )}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        {STEPS.map((step) => (
-          <Link key={step.title} to={step.to} className="group block">
-            <Card className="h-full p-5 transition-colors group-hover:border-plum/40 group-hover:bg-plum/5">
-              <div className="flex items-start justify-between gap-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-plum/10 text-plum">
-                  <step.icon className="h-5 w-5" />
-                </span>
-                <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-slate-300 transition-colors group-hover:text-plum" />
-              </div>
-              <h2 className="mt-3 text-sm font-bold text-slate-900 group-hover:text-plum">
-                {step.title}
-              </h2>
-              <p className="mt-1 text-sm leading-relaxed text-slate-500">{step.body}</p>
-            </Card>
-          </Link>
-        ))}
+        {loading ? (
+          <Card className="flex items-center gap-3 p-5 text-sm text-slate-500 sm:col-span-2">
+            <Spinner /> Loading your dashboard…
+          </Card>
+        ) : (
+          steps.map((step) => (
+            <Link key={step.title} to={step.to} className="group block">
+              <Card className="h-full p-5 transition-colors group-hover:border-plum/40 group-hover:bg-plum/5">
+                <div className="flex items-start justify-between gap-3">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-plum/10 text-plum">
+                    <step.icon className="h-5 w-5" />
+                  </span>
+                  <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-slate-300 transition-colors group-hover:text-plum" />
+                </div>
+                <h2 className="mt-3 text-sm font-bold text-slate-900 group-hover:text-plum">
+                  {step.title}
+                </h2>
+                <p className="mt-1 text-sm leading-relaxed text-slate-500">{step.body}</p>
+              </Card>
+            </Link>
+          ))
+        )}
       </div>
 
       <Card>
