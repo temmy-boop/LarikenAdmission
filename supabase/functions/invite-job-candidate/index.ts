@@ -66,7 +66,7 @@ Deno.serve(async (req) => {
 
     const { data: job } = await admin
       .from('job_openings')
-      .select('id, title, department, school_id')
+      .select('id, title, department, school_id, invitation_message')
       .eq('id', jobOpeningId)
       .maybeSingle();
 
@@ -103,10 +103,17 @@ Deno.serve(async (req) => {
       '',
     );
     const loginUrl = `${site}/login`;
+    const custom = String(job.invitation_message ?? '').trim();
+    const customHtml = custom
+      ? `<div style="margin:0 0 18px;padding:14px 16px;border-left:4px solid #4a1140;background:#f8f3f6;border-radius:6px;">
+           ${escapeHtml(custom).replace(/\r?\n/g, '<br/>')}
+         </div>`
+      : '';
 
     const html = `
       <div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#0f172a;line-height:1.6;">
         <p>Dear ${escapeHtml(fullName)},</p>
+        ${customHtml}
         <p>
           ${escapeHtml(schoolName)} has invited you to take a computer-based test for the
           <strong>${escapeHtml(job.title)}</strong>${job.department ? ` (${escapeHtml(job.department)})` : ''} role.

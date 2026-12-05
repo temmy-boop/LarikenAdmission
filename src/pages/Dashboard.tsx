@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRight,
   Briefcase,
+  CalendarClock,
   ClipboardCheck,
   ClipboardList,
   CreditCard,
@@ -42,6 +43,9 @@ interface JobApplication {
   employment_type: string;
   status: string;
   created_at: string;
+  interview_at: string | null;
+  interview_location: string | null;
+  interview_notes: string | null;
   tests: number;
   attempt: {
     status: string;
@@ -215,6 +219,28 @@ export default function Dashboard() {
             Invited {new Date(jobApplication.created_at).toLocaleDateString()}
           </p>
         </Card>
+
+        {jobApplication.interview_at && (
+          <Card className="space-y-1.5 border-plum/30">
+            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-plum">
+              <CalendarClock className="h-4 w-4" /> Interview scheduled
+            </p>
+            <p className="text-sm font-black text-slate-900">
+              {new Date(jobApplication.interview_at).toLocaleString([], {
+                dateStyle: 'full',
+                timeStyle: 'short',
+              })}
+            </p>
+            {jobApplication.interview_location && (
+              <p className="text-sm text-slate-600">{jobApplication.interview_location}</p>
+            )}
+            {jobApplication.interview_notes && (
+              <p className="text-sm leading-relaxed text-slate-500">
+                {jobApplication.interview_notes}
+              </p>
+            )}
+          </Card>
+        )}
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Link to="/exam" className="group block">

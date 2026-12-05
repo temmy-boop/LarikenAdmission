@@ -1,12 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowRight,
   Briefcase,
+  CalendarClock,
   ClipboardCheck,
+  Eye,
   Save,
   Trash2,
+  Upload,
   UserPlus,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
@@ -15,11 +18,13 @@ import { Flash, type FlashMessage } from '@/components/ui/Flash';
 
 interface JobOpening {
   id: string;
+  school_id: string;
   title: string;
   department: string | null;
   employment_type: string;
   description: string | null;
   requirements: string | null;
+  invitation_message: string | null;
   closes_at: string | null;
   status: string;
   created_at: string;
@@ -38,6 +43,10 @@ interface Applicant {
   email: string;
   phone: string | null;
   status: string;
+  cv_path: string | null;
+  interview_at: string | null;
+  interview_location: string | null;
+  interview_notes: string | null;
   created_at: string;
   exam_attempts: Attempt[] | null;
 }
@@ -72,6 +81,14 @@ function bestAttempt(applicant: Applicant): Attempt | null {
   );
 }
 
+function toLocalInput(iso: string): string {
+  const date = new Date(iso);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours(),
+  )}:${pad(date.getMinutes())}`;
+}
+
 export default function Recruitment() {
   const queryClient = useQueryClient();
   const [flash, setFlash] = useState<FlashMessage | null>(null);
@@ -84,12 +101,25 @@ export default function Recruitment() {
     employment_type: 'Teaching',
     description: '',
     requirements: '',
+    invitation_message: '',
     closes_at: '',
     status: 'Draft',
   });
 
   const [selectedJob, setSelectedJob] = useState('');
   const [invite, setInvite] = useState({ full_name: '', email: '', phone: '' });
+  const [inviteCv, setInviteCv] = useState<File | null>(null);
+  const inviteCvRef = useRef<HTMLInputElement>(null);
+  const rowCvRef = useRef<HTMLInputElement>(null);
+  const [cvTarget, setCvTarget] = useState<Applicant | null>(null);
+  const [cvBusy, setCvBusy] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [interviewTarget, setInterviewTarget] = useState<Applicant | null>(null);
+  const [interviewForm, setInterviewForm] = useState({
+    at: '',
+    location: '',
+    notes: '',
+  });
 
   const jobs = useQuery({
     queryKey: ['admin', 'jobs'],
@@ -97,7 +127,7 @@ export default function Recruitment() {
       const { data, error: queryError } = await supabase
         .from('job_openings')
         .select(
-          'id, title, department, employment_type, description, requirements, closes_at, status, created_at',
+          'id, school_id, title, department, employment_type, description, requirements, invitation_message, closes_at, status, created_at',
         )
         .order('created_at', { ascending: false });
       if (queryError) throw queryError;
@@ -112,6 +142,11 @@ export default function Recruitment() {
     }
   }, [jobs.data, selectedJob]);
 
+  useEffect(() => {
+    setSelectedIds([]);
+    setInterviewTarget(null);
+  }, [selectedJob]);
+
   const applicants = useQuery({
     queryKey: ['admin', 'job-applicants', selectedJob],
     enabled: Boolean(selectedJob),
@@ -119,7 +154,7 @@ export default function Recruitment() {
       const { data, error: queryError } = await supabase
         .from('job_applications')
         .select(
-          'id, full_name, email, phone, status, created_at, exam_attempts(score, total, status, submitted_at)',
+          'id, full_name, email, phone, status, cv_path, interview_at, interview_location, interview_notes, created_at, exam_attempts(score, total, status, submitted_at)',
         )
         .eq('job_opening_id', selectedJob)
         .order('created_at', { ascending: false });
@@ -127,6 +162,52 @@ export default function Recruitment() {
       return (data ?? []) as unknown as Applicant[];
     },
   });
+
+  async function uploadCv(file: File, applicationId: string) {
+    const job = jobs.data?.find((row) => row.id === selectedJob);
+    if (!job) throw new Error('Vacancy not found.');
+
+    const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const path = `${job.school_id}/${job.id}/${applicationId}/${Date.now()}-${safe}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from('job-cvs')
+      .upload(path, file, { upsert: true });
+    if (uploadError) throw uploadError;
+
+    const { error: rpcError } = await supabase.rpc('admin_set_job_cv', {
+      p_id: applicationId,
+      p_path: path,
+    });
+    if (rpcError) throw rpcError;
+  }
+
+  async function openCv(path: string) {
+    const { data, error: signedError } = await supabase.storage
+      .from('job-cvs')
+      .createSignedUrl(path, 60 * 10);
+    if (signedError || !data?.signedUrl) {
+      setError(signedError?.message ?? 'Could not open that CV.');
+      return;
+    }
+    window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
+  }
+
+  async function handleRowCv(file: File) {
+    if (!cvTarget) return;
+    setCvBusy(true);
+    try {
+      await uploadCv(file, cvTarget.id);
+      setFlash({ tone: 'success', text: `CV uploaded for ${cvTarget.full_name}.` });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'job-applicants', selectedJob] });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not upload that CV.');
+    } finally {
+      setCvBusy(false);
+      setCvTarget(null);
+      if (rowCvRef.current) rowCvRef.current.value = '';
+    }
+  }
 
   const saveJob = useMutation({
     mutationFn: async () => {
@@ -138,6 +219,7 @@ export default function Recruitment() {
           employment_type: jobForm.employment_type,
           description: jobForm.description,
           requirements: jobForm.requirements,
+          invitation_message: jobForm.invitation_message,
           closes_at: jobForm.closes_at,
           status: jobForm.status,
         },
@@ -154,6 +236,7 @@ export default function Recruitment() {
         employment_type: 'Teaching',
         description: '',
         requirements: '',
+        invitation_message: '',
         closes_at: '',
         status: 'Draft',
       });
@@ -184,6 +267,11 @@ export default function Recruitment() {
         phone: invite.phone.trim(),
       };
 
+      let emailed = false;
+      let emailError: string | null = null;
+      let name = payload.full_name;
+      let applicationId: string | undefined;
+
       const { data, error: fnError } = await supabase.functions.invoke(
         'invite-job-candidate',
         { body: payload },
@@ -194,39 +282,97 @@ export default function Recruitment() {
           error?: string;
           email_sent?: boolean;
           email_error?: string | null;
-          application?: { full_name: string };
+          application?: { id: string; full_name: string };
         };
         if (result.error) throw new Error(result.error);
-        return {
-          emailed: Boolean(result.email_sent),
-          emailError: result.email_error ?? null,
-          name: result.application?.full_name ?? payload.full_name,
-        };
+        emailed = Boolean(result.email_sent);
+        emailError = result.email_error ?? null;
+        name = result.application?.full_name ?? name;
+        applicationId = result.application?.id;
+      } else {
+        // Fallback: still save the candidate even if the email function is down.
+        const { data: application, error: rpcError } = await supabase.rpc(
+          'admin_invite_job_candidate',
+          { p: payload },
+        );
+        if (rpcError) throw rpcError;
+        const saved = application as { id?: string; full_name?: string } | null;
+        applicationId = saved?.id;
+        name = saved?.full_name ?? name;
+        emailError = fnError?.message ?? 'Email could not be sent.';
       }
 
-      // Fallback: still save the candidate even if the email function is down.
-      const { data: application, error: rpcError } = await supabase.rpc(
-        'admin_invite_job_candidate',
-        { p: payload },
-      );
-      if (rpcError) throw rpcError;
-      return {
-        emailed: false,
-        emailError: fnError?.message ?? 'Email could not be sent.',
-        name: (application as { full_name?: string } | null)?.full_name ?? payload.full_name,
-      };
+      let cvError: string | null = null;
+      if (inviteCv && applicationId) {
+        try {
+          await uploadCv(inviteCv, applicationId);
+        } catch (err) {
+          cvError = err instanceof Error ? err.message : 'CV upload failed.';
+        }
+      }
+
+      return { emailed, emailError, name, cvError };
     },
     onSuccess: (result) => {
       setError(null);
+      const cvNote = result.cvError ? ` CV upload failed: ${result.cvError}` : '';
       setFlash(
         result.emailed
-          ? { tone: 'success', text: `Invitation emailed to ${result.name}.` }
+          ? {
+              tone: result.cvError ? 'warning' : 'success',
+              text: `Invitation emailed to ${result.name}.${cvNote}`,
+            }
           : {
               tone: 'warning',
-              text: `${result.name} was saved, but the email failed (${result.emailError}). Ask them to sign in at /login with their email.`,
+              text: `${result.name} was saved, but the email failed (${result.emailError}).${cvNote} Ask them to sign in at /login with their email.`,
             },
       );
       setInvite({ full_name: '', email: '', phone: '' });
+      setInviteCv(null);
+      if (inviteCvRef.current) inviteCvRef.current.value = '';
+      queryClient.invalidateQueries({ queryKey: ['admin', 'job-applicants', selectedJob] });
+    },
+    onError: (err: Error) => setError(err.message),
+  });
+
+  const bulkUpdate = useMutation({
+    mutationFn: async (status: string) => {
+      if (selectedIds.length === 0) return 0;
+      const { data, error: rpcError } = await supabase.rpc(
+        'admin_bulk_update_job_applications',
+        { p_ids: selectedIds, p_status: status },
+      );
+      if (rpcError) throw rpcError;
+      return Number(data ?? 0);
+    },
+    onSuccess: (count) => {
+      setFlash({
+        tone: 'success',
+        text: `${count} candidate${count === 1 ? '' : 's'} updated.`,
+      });
+      setSelectedIds([]);
+      queryClient.invalidateQueries({ queryKey: ['admin', 'job-applicants', selectedJob] });
+    },
+    onError: (err: Error) => setError(err.message),
+  });
+
+  const scheduleInterview = useMutation({
+    mutationFn: async () => {
+      if (!interviewTarget) throw new Error('No candidate selected.');
+      if (!interviewForm.at) throw new Error('Choose the interview date and time.');
+
+      const { error: rpcError } = await supabase.rpc('admin_schedule_job_interview', {
+        p_id: interviewTarget.id,
+        p_at: new Date(interviewForm.at).toISOString(),
+        p_location: interviewForm.location,
+        p_notes: interviewForm.notes,
+      });
+      if (rpcError) throw rpcError;
+    },
+    onSuccess: () => {
+      setFlash({ tone: 'success', text: 'Interview scheduled.' });
+      setInterviewTarget(null);
+      setInterviewForm({ at: '', location: '', notes: '' });
       queryClient.invalidateQueries({ queryKey: ['admin', 'job-applicants', selectedJob] });
     },
     onError: (err: Error) => setError(err.message),
@@ -255,8 +401,27 @@ export default function Recruitment() {
       employment_type: job.employment_type,
       description: job.description ?? '',
       requirements: job.requirements ?? '',
+      invitation_message: job.invitation_message ?? '',
       closes_at: job.closes_at ?? '',
       status: job.status,
+    });
+  }
+
+  function toggleAll() {
+    const rows = applicants.data ?? [];
+    if (selectedIds.length === rows.length) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(rows.map((row) => row.id));
+    }
+  }
+
+  function startInterview(applicant: Applicant) {
+    setInterviewTarget(applicant);
+    setInterviewForm({
+      at: applicant.interview_at ? toLocalInput(applicant.interview_at) : '',
+      location: applicant.interview_location ?? '',
+      notes: applicant.interview_notes ?? '',
     });
   }
 
@@ -373,6 +538,22 @@ export default function Recruitment() {
             placeholder="Qualifications and experience."
           />
         </Field>
+        <Field
+          label="Invitation message (optional)"
+          htmlFor="job-invitation"
+          hint="Included at the top of the invitation email sent to candidates."
+        >
+          <textarea
+            id="job-invitation"
+            rows={3}
+            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
+            value={jobForm.invitation_message}
+            onChange={(event) =>
+              setJobForm({ ...jobForm, invitation_message: event.target.value })
+            }
+            placeholder="Thank you for your interest in joining our school. We would like you to complete a short computer-based assessment."
+          />
+        </Field>
 
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => saveJob.mutate()} loading={saveJob.isPending}>
@@ -389,6 +570,7 @@ export default function Recruitment() {
                   employment_type: 'Teaching',
                   description: '',
                   requirements: '',
+                  invitation_message: '',
                   closes_at: '',
                   status: 'Draft',
                 });
@@ -526,6 +708,20 @@ export default function Recruitment() {
                   placeholder="0803 000 0000"
                 />
               </Field>
+              <Field
+                label="CV (optional)"
+                htmlFor="invite-cv"
+                hint="PDF or Word document, up to 10 MB."
+              >
+                <input
+                  ref={inviteCvRef}
+                  id="invite-cv"
+                  type="file"
+                  accept=".pdf,.doc,.docx"
+                  onChange={(event) => setInviteCv(event.target.files?.[0] ?? null)}
+                  className="block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs file:mr-3 file:rounded-md file:border-0 file:bg-plum/10 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-plum"
+                />
+              </Field>
               <div className="sm:col-span-3">
                 <Button
                   onClick={() => inviteCandidate.mutate()}
@@ -546,64 +742,250 @@ export default function Recruitment() {
                 No candidates yet for this vacancy.
               </p>
             ) : (
-              <div className="overflow-x-auto rounded-xl border border-slate-200">
-                <table className="w-full min-w-[680px] text-left text-sm">
-                  <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-400">
-                    <tr>
-                      <th className="px-4 py-2 font-bold">Candidate</th>
-                      <th className="px-4 py-2 font-bold">Test</th>
-                      <th className="px-4 py-2 font-bold">Stage</th>
-                      <th className="px-4 py-2 font-bold">Invited</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {(applicants.data ?? []).map((applicant) => {
-                      const attempt = bestAttempt(applicant);
-                      return (
-                        <tr key={applicant.id}>
-                          <td className="px-4 py-3">
-                            <p className="font-semibold text-slate-900">{applicant.full_name}</p>
-                            <p className="text-xs text-slate-400">{applicant.email}</p>
-                            {applicant.phone && (
-                              <p className="text-xs text-slate-400">{applicant.phone}</p>
-                            )}
-                          </td>
-                          <td className="px-4 py-3">
-                            {attempt ? (
-                              <span className="font-bold tabular-nums text-plum">
-                                {attempt.score ?? 0} / {attempt.total ?? 0}
-                              </span>
-                            ) : (
-                              <span className="text-xs text-slate-400">Not taken</span>
-                            )}
-                          </td>
-                          <td className="px-4 py-3">
-                            <select
-                              className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold"
-                              value={applicant.status}
-                              onChange={(event) =>
-                                updateStatus.mutate({
-                                  id: applicant.id,
-                                  status: event.target.value,
-                                })
-                              }
-                            >
-                              {CANDIDATE_STATUSES.map((status) => (
-                                <option key={status} value={status}>
-                                  {STATUS_LABELS[status]}
-                                </option>
-                              ))}
-                            </select>
-                          </td>
-                          <td className="px-4 py-3 text-xs text-slate-500">
-                            {new Date(applicant.created_at).toLocaleDateString()}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+              <>
+                <input
+                  ref={rowCvRef}
+                  type="file"
+                  accept=".pdf,.doc,.docx"
+                  className="hidden"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) void handleRowCv(file);
+                    event.target.value = '';
+                  }}
+                />
+
+                {selectedIds.length > 0 && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-plum/30 bg-plum/5 px-4 py-2">
+                    <span className="text-sm font-bold text-plum">
+                      {selectedIds.length} selected
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        variant="secondary"
+                        onClick={() => bulkUpdate.mutate('SHORTLISTED')}
+                        loading={bulkUpdate.isPending}
+                      >
+                        Shortlist
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        onClick={() => bulkUpdate.mutate('REJECTED')}
+                        loading={bulkUpdate.isPending}
+                      >
+                        Reject
+                      </Button>
+                      <Button variant="ghost" onClick={() => setSelectedIds([])}>
+                        Clear
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="overflow-x-auto rounded-xl border border-slate-200">
+                  <table className="w-full min-w-[880px] text-left text-sm">
+                    <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-400">
+                      <tr>
+                        <th className="px-4 py-2 font-bold">
+                          <input
+                            type="checkbox"
+                            aria-label="Select all candidates"
+                            checked={
+                              (applicants.data ?? []).length > 0 &&
+                              selectedIds.length === (applicants.data ?? []).length
+                            }
+                            onChange={toggleAll}
+                          />
+                        </th>
+                        <th className="px-4 py-2 font-bold">Candidate</th>
+                        <th className="px-4 py-2 font-bold">Test</th>
+                        <th className="px-4 py-2 font-bold">Stage</th>
+                        <th className="px-4 py-2 font-bold">Interview</th>
+                        <th className="px-4 py-2 font-bold">CV</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {(applicants.data ?? []).map((applicant) => {
+                        const attempt = bestAttempt(applicant);
+                        return (
+                          <tr key={applicant.id}>
+                            <td className="px-4 py-3">
+                              <input
+                                type="checkbox"
+                                aria-label={`Select ${applicant.full_name}`}
+                                checked={selectedIds.includes(applicant.id)}
+                                onChange={(event) =>
+                                  setSelectedIds((prev) =>
+                                    event.target.checked
+                                      ? [...prev, applicant.id]
+                                      : prev.filter((id) => id !== applicant.id),
+                                  )
+                                }
+                              />
+                            </td>
+                            <td className="px-4 py-3">
+                              <p className="font-semibold text-slate-900">{applicant.full_name}</p>
+                              <p className="text-xs text-slate-400">{applicant.email}</p>
+                              {applicant.phone && (
+                                <p className="text-xs text-slate-400">{applicant.phone}</p>
+                              )}
+                              <p className="mt-0.5 text-[10px] uppercase tracking-wide text-slate-400">
+                                Invited {new Date(applicant.created_at).toLocaleDateString()}
+                              </p>
+                            </td>
+                            <td className="px-4 py-3">
+                              {attempt ? (
+                                <span className="font-bold tabular-nums text-plum">
+                                  {attempt.score ?? 0} / {attempt.total ?? 0}
+                                </span>
+                              ) : (
+                                <span className="text-xs text-slate-400">Not taken</span>
+                              )}
+                            </td>
+                            <td className="px-4 py-3">
+                              <select
+                                className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold"
+                                value={applicant.status}
+                                onChange={(event) =>
+                                  updateStatus.mutate({
+                                    id: applicant.id,
+                                    status: event.target.value,
+                                  })
+                                }
+                              >
+                                {CANDIDATE_STATUSES.map((status) => (
+                                  <option key={status} value={status}>
+                                    {STATUS_LABELS[status]}
+                                  </option>
+                                ))}
+                              </select>
+                            </td>
+                            <td className="px-4 py-3">
+                              <button
+                                type="button"
+                                onClick={() => startInterview(applicant)}
+                                className="text-left text-xs font-bold text-plum hover:underline"
+                              >
+                                {applicant.interview_at ? (
+                                  <>
+                                    {new Date(applicant.interview_at).toLocaleString([], {
+                                      dateStyle: 'medium',
+                                      timeStyle: 'short',
+                                    })}
+                                    <span className="block text-[10px] font-medium text-slate-400">
+                                      {applicant.interview_location ?? 'No location'}
+                                    </span>
+                                  </>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1">
+                                    <CalendarClock className="h-3.5 w-3.5" /> Schedule
+                                  </span>
+                                )}
+                              </button>
+                            </td>
+                            <td className="px-4 py-3">
+                              <div className="flex flex-wrap items-center gap-2 text-xs">
+                                {applicant.cv_path ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => void openCv(applicant.cv_path as string)}
+                                    className="inline-flex items-center gap-1 font-bold text-plum hover:underline"
+                                  >
+                                    <Eye className="h-3.5 w-3.5" /> View
+                                  </button>
+                                ) : (
+                                  <span className="text-slate-400">No CV</span>
+                                )}
+                                <button
+                                  type="button"
+                                  disabled={cvBusy}
+                                  onClick={() => {
+                                    setCvTarget(applicant);
+                                    rowCvRef.current?.click();
+                                  }}
+                                  className="inline-flex items-center gap-1 font-bold text-slate-600 hover:text-plum hover:underline disabled:opacity-50"
+                                >
+                                  <Upload className="h-3.5 w-3.5" />
+                                  {applicant.cv_path ? 'Replace' : 'Upload'}
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                {interviewTarget && (
+                  <div className="space-y-3 rounded-xl border border-plum/30 bg-plum/5 p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-sm font-bold text-slate-900">
+                        Interview — {interviewTarget.full_name}
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => setInterviewTarget(null)}
+                        className="text-xs font-bold text-slate-500 hover:text-slate-900"
+                      >
+                        Close
+                      </button>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <Field label="Date and time" htmlFor="interview-at">
+                        <Input
+                          id="interview-at"
+                          type="datetime-local"
+                          value={interviewForm.at}
+                          onChange={(event) =>
+                            setInterviewForm({ ...interviewForm, at: event.target.value })
+                          }
+                        />
+                      </Field>
+                      <Field label="Location or meeting link" htmlFor="interview-location">
+                        <Input
+                          id="interview-location"
+                          value={interviewForm.location}
+                          onChange={(event) =>
+                            setInterviewForm({ ...interviewForm, location: event.target.value })
+                          }
+                          placeholder="Main campus, board room"
+                        />
+                      </Field>
+                    </div>
+                    <Field label="Notes" htmlFor="interview-notes">
+                      <textarea
+                        id="interview-notes"
+                        rows={2}
+                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
+                        value={interviewForm.notes}
+                        onChange={(event) =>
+                          setInterviewForm({ ...interviewForm, notes: event.target.value })
+                        }
+                        placeholder="Panel, documents to bring, lesson topic…"
+                      />
+                    </Field>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        onClick={() => scheduleInterview.mutate()}
+                        loading={scheduleInterview.isPending}
+                        disabled={!interviewForm.at}
+                      >
+                        <Save className="h-4 w-4" /> Save interview
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        onClick={() => {
+                          setInterviewTarget(null);
+                          setInterviewForm({ at: '', location: '', notes: '' });
+                        }}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </>
         ) : (
