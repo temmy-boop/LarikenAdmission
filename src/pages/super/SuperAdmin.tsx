@@ -47,7 +47,7 @@ export default function SuperAdmin() {
           <Spinner /> Loading…
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {[
             { label: 'Applications', value: summary.data?.applications ?? 0 },
             { label: 'Admitted', value: summary.data?.admitted ?? 0 },
@@ -55,11 +55,13 @@ export default function SuperAdmin() {
             { label: 'PINs sold', value: summary.data?.pins_sold ?? 0 },
             { label: 'PIN revenue', value: naira(summary.data?.revenue ?? 0) },
           ].map((card) => (
-            <Card key={card.label} className="p-4">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
+            <Card key={card.label} className="min-w-0 p-3.5">
+              <p className="truncate text-[10px] font-bold uppercase tracking-wide text-slate-400">
                 {card.label}
               </p>
-              <p className="mt-1 text-2xl font-black tabular-nums text-slate-900">{card.value}</p>
+              <p className="mt-1 truncate text-xl font-black tabular-nums text-slate-900">
+                {card.value}
+              </p>
             </Card>
           ))}
         </div>
