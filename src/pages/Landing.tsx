@@ -197,8 +197,8 @@ export default function Landing() {
               </Link>
             </div>
 
-            <p className="mt-2.5 flex items-center justify-center gap-1.5 text-center text-[11px] text-slate-400 sm:mt-4 sm:gap-2 sm:text-xs">
-              <LockKeyhole className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
+            <p className="mt-2.5 flex items-center justify-center gap-1 whitespace-nowrap text-center text-[clamp(7.5px,2.5vw,11px)] text-slate-400 sm:mt-4 sm:gap-2 sm:text-xs">
+              <LockKeyhole className="hidden h-3 w-3 shrink-0 min-[300px]:block sm:h-3.5 sm:w-3.5" />
               Candidate results require your examination number and date of birth.
             </p>
           </div>
