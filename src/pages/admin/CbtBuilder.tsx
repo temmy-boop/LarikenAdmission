@@ -4,6 +4,7 @@ import * as XLSX from 'xlsx';
 import { Download, Plus, Save, Trash2, Upload } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { Alert, Badge, Button, Card, Field, Input, Spinner } from '@/components/ui';
+import { Flash } from '@/components/ui/Flash';
 import { CLASS_OPTIONS } from '@/pages/apply/fields';
 
 interface Question {
@@ -132,9 +133,11 @@ export default function CbtBuilder() {
 
       const skipped = parsed.length - mapped.length;
       setNotice(
-        skipped > 0
-          ? `Imported ${mapped.length} question${mapped.length === 1 ? '' : 's'} for ${targetClass}. Skipped ${skipped} row${skipped === 1 ? '' : 's'} for other classes.`
-          : null,
+        `Imported ${mapped.length} question${mapped.length === 1 ? '' : 's'} for ${targetClass}.${
+          skipped > 0
+            ? ` Skipped ${skipped} row${skipped === 1 ? '' : 's'} for other classes.`
+            : ''
+        }`,
       );
       setQuestions((prev) => [...prev, ...mapped]);
     } catch (err) {
@@ -173,7 +176,7 @@ export default function CbtBuilder() {
     },
     onSuccess: () => {
       setError(null);
-      setNotice(null);
+      setNotice('Examination saved.');
       setEditing(null);
       setForm({ title: '', subject: '', class_level: 'JSS 1', duration: '45', total_marks: '100', pass_mark: '50', status: 'Draft' });
       setQuestions([]);
@@ -225,7 +228,9 @@ export default function CbtBuilder() {
       </div>
 
       {error && <Alert tone="error">{error}</Alert>}
-      {notice && <Alert tone="success">{notice}</Alert>}
+      {notice && (
+        <Flash message={{ tone: 'success', text: notice }} onDone={() => setNotice(null)} />
+      )}
 
       <Card className="space-y-4">
         <h2 className="text-sm font-bold text-slate-900">

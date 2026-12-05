@@ -4,7 +4,8 @@ import * as XLSX from 'xlsx';
 import { Calculator, Save, Upload } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useCurrentSession } from '@/hooks/usePortal';
-import { Alert, Badge, Button, Card, Field, Input, Spinner } from '@/components/ui';
+import { Badge, Button, Card, Field, Input, Spinner } from '@/components/ui';
+import { Flash } from '@/components/ui/Flash';
 
 interface Subject {
   id: string;
@@ -258,7 +259,7 @@ export default function Exams() {
         </p>
       </div>
 
-      {message && <Alert tone={message.tone}>{message.text}</Alert>}
+      {message && <Flash message={message} onDone={() => setMessage(null)} />}
 
       <Card className="space-y-4">
         <h2 className="text-sm font-bold text-slate-900">Cut-off</h2>

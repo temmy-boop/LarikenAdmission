@@ -182,8 +182,8 @@ export function Alert({
   children?: ReactNode;
 }) {
   return (
-    <div className={cn('rounded-xl border px-4 py-3 text-sm', alertTones[tone])} role="alert">
-      {title && <p className="font-bold">{title}</p>}
+    <div className={cn('animate-alert-in rounded-xl border px-4 py-3 text-sm', alertTones[tone])} role="alert">
+      {title && <p className="font-black">{title}</p>}
       {children && <div className={cn(title && 'mt-1')}>{children}</div>}
     </div>
   );

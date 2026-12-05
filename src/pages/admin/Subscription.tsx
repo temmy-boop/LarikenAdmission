@@ -5,6 +5,7 @@ import { CheckCircle2, CreditCard } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/auth/context';
 import { Alert, Badge, Button, Card, Spinner } from '@/components/ui';
+import { Flash } from '@/components/ui/Flash';
 
 interface Plan {
   id: string;
@@ -125,7 +126,7 @@ export default function Subscription() {
         <p className="mt-1 text-sm text-slate-500">{sub.school_name}</p>
       </div>
 
-      {message && <Alert tone={message.tone}>{message.text}</Alert>}
+      {message && <Flash message={message} onDone={() => setMessage(null)} />}
 
       <Card className="flex flex-wrap items-center justify-between gap-4">
         <div>
