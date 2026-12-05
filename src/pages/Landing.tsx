@@ -125,6 +125,8 @@ export default function Landing() {
   const schoolName = brand?.name ?? school?.school_name ?? 'Lariken International College';
   const tagline = brand?.tagline ?? 'Cambridge International School';
   const logoUrl = brand?.logo_url ?? '/brand/crest.png';
+  const shortName = school?.short_name?.trim() || 'Lariken';
+  const collegeName = /college/i.test(shortName) ? shortName : `${shortName} College`;
   const admissionsOpen = Boolean(portal.data?.admissions_open) && session.data?.status === 'OPEN';
 
   return (
@@ -166,8 +168,8 @@ export default function Landing() {
               {admissionsOpen ? 'Admissions open' : 'Admissions closed'}
             </Badge>
 
-            <h1 className="mt-3 text-[26px] font-black leading-[1.1] tracking-tight text-plum sm:mt-5 sm:text-5xl">
-              Apply to {school?.short_name ?? 'Lariken College'}
+            <h1 className="mt-3 whitespace-nowrap text-[clamp(18px,6vw,48px)] font-black leading-[1.1] tracking-tight text-plum sm:mt-5">
+              Apply to {collegeName}
             </h1>
 
             <div className="mt-4 lg:hidden">
