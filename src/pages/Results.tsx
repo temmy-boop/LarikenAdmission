@@ -6,6 +6,7 @@ import { Alert, Button, Card, Field, Input } from '@/components/ui';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 
 interface Result {
+  state: 'PUBLISHED' | 'UNPUBLISHED';
   name: string;
   application_no: string;
   exam_no: string;
@@ -21,12 +22,14 @@ export default function Results() {
   const [dob, setDob] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [result, setResult] = useState<Result | null>(null);
 
   async function lookup(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
     setError(null);
+    setNotice(null);
     setResult(null);
 
     const { data, error: rpcError } = await supabase.rpc('public_result', {
@@ -41,11 +44,19 @@ export default function Results() {
       return;
     }
     if (!data) {
-      setError('No published result matches that examination number and date of birth.');
+      setError('No application matches that examination number and date of birth.');
       return;
     }
 
-    setResult(data as Result);
+    const payload = data as Result;
+    if (payload.state === 'UNPUBLISHED') {
+      setNotice(
+        'Your result has not been published yet. It will appear here as soon as the school releases it.',
+      );
+      return;
+    }
+
+    setResult(payload);
   }
 
   return (
@@ -98,6 +109,12 @@ export default function Results() {
           {error && (
             <div className="mt-4">
               <Alert tone="error">{error}</Alert>
+            </div>
+          )}
+
+          {notice && (
+            <div className="mt-4">
+              <Alert tone="info">{notice}</Alert>
             </div>
           )}
         </Card>
