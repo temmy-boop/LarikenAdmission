@@ -49,7 +49,7 @@ export default function Results() {
     }
 
     const payload = data as Result;
-    if (payload.state === 'UNPUBLISHED') {
+    if (payload.state !== 'PUBLISHED' || !Array.isArray(payload.scores)) {
       setNotice(
         'Your result has not been published yet. It will appear here as soon as the school releases it.',
       );
@@ -135,7 +135,7 @@ export default function Results() {
                     : 'bg-amber-100 text-amber-800'
                 }`}
               >
-                {result.outcome.replace('_', ' ')}
+                {result.outcome?.replace('_', ' ') ?? 'Pending'}
               </span>
             </div>
 
