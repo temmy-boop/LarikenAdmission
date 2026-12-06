@@ -58,6 +58,16 @@ interface JobApplication {
   } | null;
 }
 
+interface MyResult {
+  application_no: string;
+  exam_no: string | null;
+  class: string;
+  scores: { subject: string; score: number; max: number }[];
+  total: number | null;
+  cutoff: number | null;
+  outcome: string;
+}
+
 const JOB_STATUS_LABELS: Record<string, string> = {
   INVITED: 'Invited',
   TESTED: 'Test completed',
@@ -156,6 +166,16 @@ export default function Dashboard() {
       const { data, error } = await supabase.rpc('my_job_applications');
       if (error) throw error;
       return (data ?? []) as JobApplication[];
+    },
+  });
+
+  const myResult = useQuery({
+    queryKey: ['dashboard-result', session?.user.id],
+    enabled: Boolean(session?.user.id),
+    queryFn: async (): Promise<MyResult | null> => {
+      const { data, error } = await supabase.rpc('my_result');
+      if (error) throw error;
+      return (data ?? null) as MyResult | null;
     },
   });
 
@@ -281,6 +301,9 @@ export default function Dashboard() {
     ? [application.first_name, application.surname].filter(Boolean).join(' ')
     : profile.data?.full_name;
   const hasPin = Boolean(pinStatus.data?.has_unused_pin);
+  const resultBody = myResult.data
+    ? 'Your result is published. Open the public copy to view the breakdown.'
+    : 'Your result appears here once the school publishes it.';
 
   const steps: DashboardCard[] = application
     ? [
@@ -306,7 +329,7 @@ export default function Dashboard() {
         },
         {
           title: 'Check your result',
-          body: 'Results are published here and at the public result checker.',
+          body: resultBody,
           icon: FileSearch,
           to: '/results',
         },
@@ -333,14 +356,14 @@ export default function Dashboard() {
           },
           {
             title: 'Check your result',
-            body: 'Results are published here and at the public result checker.',
+            body: resultBody,
             icon: FileSearch,
             to: '/results',
           },
         ]
       : START_STEPS;
 
-  const loading = apps.isLoading || pinStatus.isLoading;
+  const loading = apps.isLoading || pinStatus.isLoading || myResult.isLoading;
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -370,6 +393,57 @@ export default function Dashboard() {
           You can still sign in, but new applications and payments are paused until the school
           reopens the portal.
         </Alert>
+      )}
+
+      {myResult.data && (
+        <Card className="space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wide text-slate-400">
+                Your result
+              </p>
+              <h2 className="mt-1 text-lg font-black text-slate-900">
+                {myResult.data.class} ·{' '}
+                {myResult.data.exam_no ?? myResult.data.application_no}
+              </h2>
+            </div>
+            <Badge tone={myResult.data.outcome === 'SUCCESSFUL' ? 'green' : 'amber'}>
+              {myResult.data.outcome.replace('_', ' ')}
+            </Badge>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-400">
+                <tr>
+                  <th className="px-3 py-2 text-left font-bold">Subject</th>
+                  <th className="px-3 py-2 text-right font-bold">Score</th>
+                  <th className="px-3 py-2 text-right font-bold">Out of</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {myResult.data.scores.map((row) => (
+                  <tr key={row.subject}>
+                    <td className="px-3 py-2 text-slate-700">{row.subject}</td>
+                    <td className="px-3 py-2 text-right font-bold tabular-nums">{row.score}</td>
+                    <td className="px-3 py-2 text-right tabular-nums text-slate-400">{row.max}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr className="border-t-2 border-slate-200">
+                  <td className="px-3 py-2 font-bold text-slate-900">Total</td>
+                  <td className="px-3 py-2 text-right font-black tabular-nums text-plum">
+                    {myResult.data.total ?? '—'}
+                  </td>
+                  <td className="px-3 py-2 text-right text-xs text-slate-400">
+                    cut-off {myResult.data.cutoff ?? '—'}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </Card>
       )}
 
       <div className="grid gap-4 sm:grid-cols-2">

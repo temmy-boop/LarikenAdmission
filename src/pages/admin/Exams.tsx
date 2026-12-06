@@ -21,6 +21,7 @@ interface Candidate {
   first_name: string;
   total_score: number | null;
   outcome: string;
+  result_published: boolean;
 }
 
 interface ScoreRow {
@@ -62,7 +63,7 @@ export default function Exams() {
     queryFn: async (): Promise<Candidate[]> => {
       const { data, error } = await supabase
         .from('applications')
-        .select('id, application_no, exam_no, surname, first_name, total_score, outcome')
+        .select('id, application_no, exam_no, surname, first_name, total_score, outcome, result_published')
         .eq('session_id', sessionId)
         .not('status', 'in', '(REJECTED,NOT_ADMITTED)')
         .order('application_no');
@@ -193,7 +194,26 @@ export default function Exams() {
         tone: 'success',
         text: value
           ? `Results published for ${count} candidate(s).`
-          : `Results unpublished (${count} candidate(s) had outcomes).`,
+          : `Results unpublished (${count} candidate(s) had results).`,
+      });
+      queryClient.invalidateQueries({ queryKey: ['candidates'] });
+    },
+    onError: (err: Error) => setMessage({ tone: 'error', text: err.message }),
+  });
+
+  const publishOne = useMutation({
+    mutationFn: async ({ id, value }: { id: string; value: boolean }) => {
+      const { error } = await supabase.rpc('admin_publish_application', {
+        p_application: id,
+        p_publish: value,
+      });
+      if (error) throw error;
+      return value;
+    },
+    onSuccess: (value) => {
+      setMessage({
+        tone: 'success',
+        text: value ? 'Result published.' : 'Result hidden from the candidate.',
       });
       queryClient.invalidateQueries({ queryKey: ['candidates'] });
     },
@@ -247,6 +267,7 @@ export default function Exams() {
   }
 
   const allCandidates = candidates.data ?? [];
+  const publishedCount = allCandidates.filter((candidate) => candidate.result_published).length;
   const pageCount = Math.max(1, Math.ceil(allCandidates.length / perPage));
   const visibleCandidates = allCandidates.slice((page - 1) * perPage, page * perPage);
 
@@ -262,7 +283,16 @@ export default function Exams() {
       {message && <Flash message={message} onDone={() => setMessage(null)} />}
 
       <Card className="space-y-4">
-        <h2 className="text-sm font-bold text-slate-900">Cut-off</h2>
+        <h2 className="flex flex-wrap items-center gap-2 text-sm font-bold text-slate-900">
+          Cut-off
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500">
+            {publishedCount} of {allCandidates.length} results published
+          </span>
+        </h2>
+        <p className="text-xs leading-relaxed text-slate-500">
+          CBT scores are saved automatically when a candidate submits a paper. Results stay
+          hidden until you publish them — one candidate at a time, or all at once.
+        </p>
         <div className="grid gap-4 sm:grid-cols-4">
           <Field label="Total cut-off" htmlFor="cutoff-total">
             <Input
@@ -309,7 +339,7 @@ export default function Exams() {
             onClick={() => publish.mutate(false)}
             loading={publish.isPending && publish.variables === false}
           >
-            Unpublish
+            Unpublish all
           </Button>
         </div>
       </Card>
@@ -355,6 +385,7 @@ export default function Exams() {
                   ))}
                   <th className="px-3 py-3 font-bold">Total</th>
                   <th className="px-3 py-3 font-bold">Outcome</th>
+                  <th className="px-3 py-3 font-bold">Result</th>
                   <th className="px-3 py-3 font-bold" />
                 </tr>
               </thead>
@@ -392,6 +423,25 @@ export default function Exams() {
                           {candidate.outcome.replace('_', ' ')}
                         </Badge>
                       )}
+                    </td>
+                    <td className="px-3 py-3">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          publishOne.mutate({
+                            id: candidate.id,
+                            value: !candidate.result_published,
+                          })
+                        }
+                        disabled={publishOne.isPending}
+                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors disabled:opacity-60 ${
+                          candidate.result_published
+                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                            : 'border-slate-200 bg-slate-50 text-slate-500 hover:bg-slate-100'
+                        }`}
+                      >
+                        {candidate.result_published ? 'Published' : 'Publish'}
+                      </button>
                     </td>
                     <td className="px-3 py-3">
                       <button
