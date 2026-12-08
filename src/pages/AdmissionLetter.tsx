@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Printer } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { useSettings, useCurrentSession } from '@/hooks/usePortal';
+import { useSchoolContext, useSettings, useCurrentSession } from '@/hooks/usePortal';
 import { Alert, Button, FullPageLoader } from '@/components/ui';
 
 interface LetterApp {
@@ -28,6 +28,7 @@ export default function AdmissionLetter() {
   const { applicationNo = '' } = useParams();
   const settings = useSettings();
   const { session } = useCurrentSession();
+  const brand = useSchoolContext().data;
 
   const [app, setApp] = useState<LetterApp | null>(null);
   const [admissionNo, setAdmissionNo] = useState<string | null>(null);
@@ -111,6 +112,22 @@ export default function AdmissionLetter() {
   }
 
   const school = settings.data;
+  const schoolName = brand?.name ?? school?.school_name ?? 'Lariken International College';
+  const schoolAddress =
+    brand?.address ??
+    school?.address ??
+    'Harmony Gold Estate, Opp. Olonde Estate, Ologuneru, Ibadan, Oyo State.';
+  const schoolPhone = brand?.phone ?? school?.phone ?? '';
+  const schoolEmail = brand?.email ?? school?.email ?? '';
+  const admissionFee = Number(session.data?.admission_fee ?? 0);
+  const admissionFeeLabel =
+    admissionFee > 0
+      ? new Intl.NumberFormat('en-NG', {
+          style: 'currency',
+          currency: 'NGN',
+          maximumFractionDigits: 0,
+        }).format(admissionFee)
+      : null;
   const name = [app.surname, app.first_name, app.middle_name].filter(Boolean).join(' ');
   const className = app.class_admitted ?? app.proposed_class;
   const issuedOn = letter ? new Date(letter.issued_at) : new Date();
@@ -130,15 +147,15 @@ export default function AdmissionLetter() {
         <article className="bg-white p-10 shadow-sm print:shadow-none">
           <header className="border-b-4 border-gold pb-4">
             <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-gold-dark">
-              {school?.school_name ?? 'Lariken International College'}
+              {schoolName}
             </p>
             <h1 className="mt-1 text-xl font-black uppercase tracking-wide text-plum">
               Office of the Registrar
             </h1>
             <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
-              {school?.address ?? 'Harmony Gold Estate, Opp. Olonde Estate, Ologuneru, Ibadan, Oyo State.'}
+              {schoolAddress}
               <br />
-              {school?.phone ?? ''} {school?.email ? `· ${school.email}` : ''}
+              {schoolPhone} {schoolEmail ? `· ${schoolEmail}` : ''}
             </p>
           </header>
 
@@ -159,7 +176,7 @@ export default function AdmissionLetter() {
             Following your performance in the entrance examination and the review of your
             application <strong className="font-mono">{app.application_no}</strong>, we are pleased
             to offer you <strong>provisional admission</strong> into{' '}
-            <strong>{className}</strong> of {school?.school_name ?? 'the College'} for the{' '}
+            <strong>{className}</strong> of {schoolName} for the{' '}
             <strong>{session.data?.name ?? 'current'}</strong> academic session.
           </p>
 
@@ -183,9 +200,10 @@ export default function AdmissionLetter() {
           </table>
 
           <p className="mt-6 text-sm leading-7 text-slate-800">
-            This offer is provisional and becomes firm on payment of the acceptance fee and
-            presentation of the original copies of the documents submitted with your application.
-            You will be required to complete registration on or before the resumption date.
+            This offer is provisional and becomes firm on payment of the acceptance fee
+            {admissionFeeLabel ? ` of ${admissionFeeLabel}` : ''} and presentation of the original
+            copies of the documents submitted with your application. You will be required to
+            complete registration on or before the resumption date.
           </p>
 
           <p className="mt-3 text-sm leading-7 text-slate-800">

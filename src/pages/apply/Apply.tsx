@@ -445,8 +445,8 @@ export default function Apply() {
           <Card className="mx-auto max-w-md">
             <h1 className="text-lg font-black text-slate-900">Enter your registration PIN</h1>
             <p className="mt-1 text-sm text-slate-500">
-              Your PIN was issued by the school or purchased from the portal. It can be used
-              once.
+              Your PIN was issued by the school or purchased from the portal. It is valid for the
+              number of applications set by the school.
             </p>
             <form onSubmit={checkPin} className="mt-5 space-y-4">
               <Field label="Registration PIN" htmlFor="pin">

@@ -51,7 +51,7 @@ const NAV_GROUPS: { title?: string; items: NavItem[] }[] = [
     title: 'Admissions',
     items: [
       { to: '/admin/applications', label: 'Applications', icon: ClipboardList, roles: STAFF_ROLES },
-      { to: '/admin/pins', label: 'PINs', icon: KeyRound, roles: ADMIN_ROLES },
+      { to: '/admin/pins', label: 'Card generation', icon: KeyRound, roles: ADMIN_ROLES },
       { to: '/admin/sessions', label: 'Sessions', icon: CalendarDays, roles: ADMIN_ROLES },
       { to: '/admin/centres', label: 'Exam centres', icon: MapPin, roles: STAFF_ROLES },
     ],

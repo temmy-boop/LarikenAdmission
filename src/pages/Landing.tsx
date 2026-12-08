@@ -226,7 +226,8 @@ export default function Landing() {
                   Visit
                 </p>
                 <p className="mt-1 leading-relaxed">
-                  {school?.address ??
+                  {brand?.address ??
+                    school?.address ??
                     'Harmony Gold Estate, Opp. Olonde Estate, Ologuneru, Ibadan, Oyo State.'}
                 </p>
               </div>
@@ -235,10 +236,10 @@ export default function Landing() {
                   Contact
                 </p>
                 <p className="mt-1 leading-relaxed">
-                  {school?.phone ?? '08034015600, 07066063262, 09060003940'}
+                  {brand?.phone ?? school?.phone ?? '08034015600, 07066063262, 09060003940'}
                 </p>
                 <p className="mt-1 break-all">
-                  {school?.email ?? 'internationalexams@larikencollege.com'}
+                  {brand?.email ?? school?.email ?? 'internationalexams@larikencollege.com'}
                 </p>
               </div>
             </div>

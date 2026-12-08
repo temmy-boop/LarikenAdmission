@@ -17,7 +17,14 @@ export interface SchoolContext {
   admissions_open: boolean;
   session: (Pick<
     AdmissionSession,
-    'id' | 'name' | 'status' | 'application_fee' | 'pin_price' | 'pin_required' | 'exam_date'
+    | 'id'
+    | 'name'
+    | 'status'
+    | 'application_fee'
+    | 'admission_fee'
+    | 'pin_price'
+    | 'pin_required'
+    | 'exam_date'
   > & { form_prefix?: string }) | null;
 }
 

@@ -23,6 +23,7 @@ export interface AdmissionSession {
   name: string;
   status: SessionStatus;
   application_fee: number;
+  admission_fee: number;
   pin_price: number;
   pin_required: boolean;
   form_prefix: string;
